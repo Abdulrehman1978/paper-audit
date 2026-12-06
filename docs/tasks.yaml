@@ -248,7 +248,7 @@ tasks:
     milestone: M-a
     size: S
     labels: [extract]
-    status: todo
+    status: done
     deps: []
     desc: "pdfplumber（pdfminer.six）词级文本 + bbox；pypdfium2 页面渲染，使用确定性文件名（避免补零导致读错页）。"
     accept:
