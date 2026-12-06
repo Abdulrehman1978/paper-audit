@@ -1,0 +1,173 @@
+"""PDF loading and deterministic page rendering (task EXT-01).
+
+Conventions used everywhere in paper-audit:
+
+* **Page numbers are 1-based.**
+* **Coordinates are PDF points with the origin at the top-left of the page**:
+  ``bbox = (x0, top, x1, bottom)``. Convert to pixels of a rendering with :func:`bbox_to_pixels`.
+* **Render file names are deterministic**: ``p{page:04d}@{dpi}dpi.png``. Zero-padding is fixed,
+  so lexical order equals page order regardless of page count (inconsistent padding once caused
+  the wrong page to be read during a manual audit).
+
+Backends: pdfplumber / pdfminer.six (MIT) for text and geometry, pypdfium2 (Apache-2.0/BSD-3) for
+rendering. Both are optional dependencies (``pip install paper-audit[pdf]``).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+BBox = tuple[float, float, float, float]
+
+# Control characters that legitimately appear in extracted text.
+_ALLOWED_CONTROL = {"\n", "\t", "\r"}
+
+
+def _require_backends() -> tuple[Any, Any]:
+    try:
+        import pdfplumber
+        import pypdfium2
+    except ImportError as exc:  # pragma: no cover - exercised only without the extra
+        raise ImportError(
+            "PDF support needs the 'pdf' extra: pip install 'paper-audit[pdf]'"
+        ) from exc
+    return pdfplumber, pypdfium2
+
+
+def sha256_file(path: str | Path, chunk: int = 1 << 20) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while block := f.read(chunk):
+            h.update(block)
+    return h.hexdigest()
+
+
+def render_name(page: int, dpi: int) -> str:
+    if page < 1:
+        raise ValueError("pages are 1-based")
+    return f"p{page:04d}@{dpi}dpi.png"
+
+
+def bbox_to_pixels(bbox: BBox, dpi: int) -> tuple[int, int, int, int]:
+    """Convert a point-space bbox to pixel coordinates in a rendering at ``dpi``."""
+    s = dpi / 72.0
+    x0, top, x1, bottom = bbox
+    return (int(round(x0 * s)), int(round(top * s)), int(round(x1 * s)), int(round(bottom * s)))
+
+
+@dataclass(frozen=True)
+class Word:
+    text: str
+    page: int
+    bbox: BBox
+    font: str | None = None
+    size: float | None = None
+    upright: bool = True
+
+
+@dataclass
+class TextQuality:
+    """Signals that the text layer may be unreliable (see design.md §4 M2 gates)."""
+
+    page: int
+    n_chars: int
+    n_control: int = 0
+    n_private_use: int = 0
+    n_replacement: int = 0
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def suspicious(self) -> bool:
+        return bool(self.notes)
+
+
+def assess_text(text: str, page: int) -> TextQuality:
+    q = TextQuality(page=page, n_chars=len(text))
+    for ch in text:
+        cat = unicodedata.category(ch)
+        if cat == "Cc" and ch not in _ALLOWED_CONTROL:
+            q.n_control += 1
+        elif cat == "Co":
+            q.n_private_use += 1
+        elif ch == "�":
+            q.n_replacement += 1
+    if q.n_control:
+        q.notes.append(f"{q.n_control} control characters (symbols may be mis-encoded)")
+    if q.n_private_use:
+        q.notes.append(f"{q.n_private_use} private-use code points (custom font encoding)")
+    if q.n_replacement:
+        q.notes.append(f"{q.n_replacement} replacement characters (undecodable glyphs)")
+    if q.n_chars == 0:
+        q.notes.append("no text layer (scanned page or text converted to outlines)")
+    return q
+
+
+class PdfDocument:
+    """Read-only access to one PDF. Use as a context manager."""
+
+    def __init__(self, path: str | Path):
+        pdfplumber, _ = _require_backends()
+        self.path = Path(path)
+        self.sha256 = sha256_file(self.path)
+        self._pdf = pdfplumber.open(str(self.path))
+        self.n_pages: int = len(self._pdf.pages)
+
+    def __enter__(self) -> PdfDocument:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._pdf.close()
+
+    def _page(self, page: int) -> Any:
+        if not 1 <= page <= self.n_pages:
+            raise IndexError(f"page {page} out of range 1..{self.n_pages}")
+        return self._pdf.pages[page - 1]
+
+    @property
+    def metadata(self) -> dict[str, Any]:
+        return dict(self._pdf.metadata or {})
+
+    def page_size(self, page: int) -> tuple[float, float]:
+        p = self._page(page)
+        return (float(p.width), float(p.height))
+
+    def words(self, page: int) -> list[Word]:
+        """Words with bounding boxes in reading order as stored in the PDF (no column repair)."""
+        p = self._page(page)
+        raw = p.extract_words(extra_attrs=["fontname", "size"], keep_blank_chars=False,
+                              use_text_flow=False)
+        return [
+            Word(text=w["text"], page=page,
+                 bbox=(float(w["x0"]), float(w["top"]), float(w["x1"]), float(w["bottom"])),
+                 font=w.get("fontname"), size=float(w["size"]) if "size" in w else None,
+                 upright=bool(w.get("upright", True)))
+            for w in raw
+        ]
+
+    def text(self, page: int) -> str:
+        return self._page(page).extract_text() or ""
+
+    def text_quality(self, page: int) -> TextQuality:
+        return assess_text(self.text(page), page)
+
+    def render(self, page: int, dpi: int, out_dir: str | Path) -> Path:
+        """Render one page to ``out_dir/p{page:04d}@{dpi}dpi.png`` and return the path."""
+        _, pdfium = _require_backends()
+        self._page(page)  # range check
+        out = Path(out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        target = out / render_name(page, dpi)
+        doc = pdfium.PdfDocument(str(self.path))
+        try:
+            bitmap = doc[page - 1].render(scale=dpi / 72.0)
+            bitmap.to_pil().save(target)
+        finally:
+            doc.close()
+        return target
