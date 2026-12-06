@@ -46,13 +46,16 @@ def case_init(case_id: str, seed: str | None, mode: str, suspicion: str, root: s
 def parse_number_cmd(text: str, find_all: bool) -> None:
     """Parse numbers the way the extractor does (useful for checking PDF text)."""
     items = find_numbers(text) if find_all else [parse_number(text)]
-    out = [{
-        "raw": n.raw, "value": None if n.value is None else str(n.value), "status": n.status,
-        "unit": n.unit, "decimals": n.decimals, "sig_figs": n.sig_figs,
-        "interval": None if n.interval() is None else [str(x) for x in n.interval()],
-        "uncertainty": None if n.uncertainty is None else str(n.uncertainty),
-        "notes": n.notes,
-    } for n in items]
+    out = []
+    for n in items:
+        iv = n.interval()
+        out.append({
+            "raw": n.raw, "value": None if n.value is None else str(n.value), "status": n.status,
+            "unit": n.unit, "decimals": n.decimals, "sig_figs": n.sig_figs,
+            "interval": None if iv is None else [str(x) for x in iv],
+            "uncertainty": None if n.uncertainty is None else str(n.uncertainty),
+            "notes": n.notes,
+        })
     click.echo(json.dumps(out if find_all else out[0], ensure_ascii=False, indent=2))
 
 

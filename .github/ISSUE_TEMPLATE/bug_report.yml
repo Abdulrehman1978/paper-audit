@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in the tool does not work as documented
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** name papers, authors or institutions that are under investigation.
+        Use a synthetic example or a publicly corrected/retracted paper to reproduce the bug.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Command you ran, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Input text or a synthetic PDF that triggers the problem.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: paper-audit version and Python version
+    validations:
+      required: true

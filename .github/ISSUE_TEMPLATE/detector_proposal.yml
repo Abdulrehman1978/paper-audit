@@ -1,0 +1,37 @@
+name: Detector proposal
+description: Propose a new check
+labels: ["detector"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What the detector checks
+      description: The inconsistency or regularity, stated so that code can decide it.
+    validations:
+      required: true
+  - type: textarea
+    id: math
+    attributes:
+      label: Rule or derivation
+      description: The bound, identity or statistic, with a source or derivation.
+    validations:
+      required: true
+  - type: textarea
+    id: benign
+    attributes:
+      label: Common benign explanations
+      description: What legitimate practices would trigger it? How should the detector avoid or label them?
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Tier
+      options: ["T0 (cheap, every paper)", "T1 (triggered)", "T2 (on demand)"]
+    validations:
+      required: true
+  - type: textarea
+    id: fixtures
+    attributes:
+      label: Fixtures
+      description: Known-positive and known-negative examples (synthetic or from public corrections).

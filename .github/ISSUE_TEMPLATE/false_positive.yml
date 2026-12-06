@@ -1,0 +1,36 @@
+name: False positive / false negative
+description: A detector flagged something it should not have, or missed something it should have caught
+labels: ["detector"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        False-positive reports are the most valuable feedback for this project.
+        **Do not name papers, authors or institutions under investigation.** Reproduce with a
+        synthetic example or a publicly corrected/retracted paper, or describe the pattern abstractly.
+  - type: input
+    id: detector
+    attributes:
+      label: Detector id
+      placeholder: e.g. range.metric_domain.v1
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: ["false positive", "false negative"]
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: The anchors (page, table cell, figure) and why the result is wrong. Attach a synthetic fixture if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: benign
+    attributes:
+      label: Benign explanation (for false positives)
+      description: What legitimate practice or extraction issue caused the flag?

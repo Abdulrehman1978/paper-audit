@@ -6,7 +6,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Protocol, TypeVar, cast, runtime_checkable
 
 from ..models import DetectorRun, LedgerValue, Status, Tier
 
@@ -33,19 +33,21 @@ class Detector(Protocol):
     def run(self, ctx: DetectorContext) -> DetectorRun: ...
 
 
-_REGISTRY: dict[str, type] = {}
+_REGISTRY: dict[str, type[Detector]] = {}
+T = TypeVar("T")
 
 
-def register(cls: type) -> type:
-    if not getattr(cls, "id", None):
-        raise ValueError(f"{cls.__name__} has no id")
-    if cls.id in _REGISTRY:
-        raise ValueError(f"duplicate detector id {cls.id}")
-    _REGISTRY[cls.id] = cls
+def register(cls: T) -> T:
+    det_id = getattr(cls, "id", None)
+    if not det_id:
+        raise ValueError(f"{cls!r} has no id")
+    if det_id in _REGISTRY:
+        raise ValueError(f"duplicate detector id {det_id}")
+    _REGISTRY[det_id] = cast("type[Detector]", cls)
     return cls
 
 
-def all_detectors() -> dict[str, type]:
+def all_detectors() -> dict[str, type[Detector]]:
     from . import t0  # noqa: F401  (import side effect: registration)
 
     return dict(_REGISTRY)

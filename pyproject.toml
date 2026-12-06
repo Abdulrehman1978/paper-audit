@@ -26,12 +26,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-pdf = ["pymupdf>=1.24", "pdfplumber>=0.11"]
+pdf = ["pdfplumber>=0.11", "pypdfium2>=4.30"]
 image = ["opencv-python-headless>=4.9", "scikit-image>=0.22", "imagehash>=4.3", "pillow>=10"]
 tables = ["docling>=2"]
 llm = ["anthropic>=0.40", "openai>=1.50"]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]
-dev = ["pytest>=8", "ruff==0.17.6"]
+dev = ["pytest>=8", "ruff==0.17.6", "mypy>=1.10", "types-PyYAML", "reportlab>=4", "matplotlib>=3.8", "pre-commit>=3"]
 
 [project.scripts]
 paperaudit = "paperaudit.cli:main"
@@ -45,6 +45,12 @@ packages = ["src/paperaudit"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+ignore_missing_imports = true
+warn_unused_ignores = true
 
 [tool.ruff]
 line-length = 100

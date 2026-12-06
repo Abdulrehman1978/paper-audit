@@ -108,12 +108,12 @@ Orchestrator（确定性状态机，每一步写日志）  │   ▼
 
 | 对象 | 主路径 | 备选 / 校验 | 闸门 |
 |---|---|---|---|
-| 文本 | PyMuPDF 词级文本 + bbox | pdftotext -layout | 检测双栏串行、重复文本层（审稿版残留）、控制字符 |
+| 文本 | pdfplumber 词级文本 + bbox | pdftotext -layout | 检测双栏串行、重复文本层（审稿版残留）、控制字符 |
 | 表格 | 词 bbox 聚类恢复行列 | Docling；页面渲染 + vision LLM 校对 | 预期行列数断言；续页状态机；单元格存 `raw` 与 `parsed` |
 | 数字 | 自研 `numparse` | — | U+2212 减号、`E + 03`、数字紧跟单位、上标被压平、千分位、区间、±；解析失败 → `extraction_failed`，绝不补 0 |
-| 矢量曲线 | PyMuPDF `get_drawings()` + 刻度文字 bbox → 轴标定（线性/对数） | pdfplumber curves | 标记取几何质心（三角形取顶点均值）、空心标记去重、过滤图例样线、兼容 CMYK |
+| 矢量曲线 | pdfplumber `curves/lines/rects` + 刻度文字 bbox → 轴标定（线性/对数） | pdfminer 原始路径对象 | 标记取几何质心（三角形取顶点均值）、空心标记去重、过滤图例样线、兼容 CMYK |
 | 位图曲线 | OpenCV 颜色掩模 → 连通域 → 质心 | 人工补点 | 记录像素分辨率与误差；人工补点标 `manual_estimate` |
-| 图片对象 | PyMuPDF 枚举 + bbox 裁剪 | 整页渲染 | 按跨页重复频率过滤页眉/logo；角色分类（实验图/示意图/logo/比例尺） |
+| 图片对象 | pdfplumber 枚举 + pypdfium2 解码/裁剪 | 整页渲染 | 按跨页重复频率过滤页眉/logo；角色分类（实验图/示意图/logo/比例尺） |
 | 图注与图内标签 | 文本 + vision LLM | — | 与正文的条件实体比对 |
 | 公式 | 页面渲染 + vision LLM → LaTeX | — | 文本层符号丢失时不信任文本层 |
 
@@ -318,7 +318,7 @@ class Detector(Protocol):
 | 层 | 选择 |
 |---|---|
 | 语言 | Python ≥ 3.11 |
-| PDF | PyMuPDF（主）、pdfplumber、poppler-utils、Docling（可选） |
+| PDF | pdfplumber / pdfminer.six（MIT）、pypdfium2（Apache-2.0/BSD-3，渲染与图片）、Docling（可选）。不使用 AGPL 依赖（如 PyMuPDF），以保持 MIT 项目的可用性 |
 | 图像 | OpenCV、scikit-image、imagehash |
 | 数值 | numpy、scipy；舍入区间用 `decimal` |
 | 数据模型 | pydantic v2 |
