@@ -31,7 +31,7 @@ def test_words_have_one_based_pages_and_top_left_bboxes(two_page_pdf):
         assert texts == ["Table", "1", "Results", "Ours", "72.15", "2.104"]
         ours = words[3]
         assert ours.page == 1
-        x0, top, x1, bottom = ours.bbox
+        x0, top, _x1, bottom = ours.bbox
         assert x0 == pytest.approx(72, abs=0.5)
         # baseline at 120 pt from top; glyph box lies just above it
         assert 105 < top < 120 and 118 < bottom < 125

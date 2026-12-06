@@ -19,7 +19,7 @@ import hashlib
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 BBox = tuple[float, float, float, float]
 
@@ -56,7 +56,7 @@ def bbox_to_pixels(bbox: BBox, dpi: int) -> tuple[int, int, int, int]:
     """Convert a point-space bbox to pixel coordinates in a rendering at ``dpi``."""
     s = dpi / 72.0
     x0, top, x1, bottom = bbox
-    return (int(round(x0 * s)), int(round(top * s)), int(round(x1 * s)), int(round(bottom * s)))
+    return (round(x0 * s), round(top * s), round(x1 * s), round(bottom * s))
 
 
 @dataclass(frozen=True)
@@ -116,7 +116,7 @@ class PdfDocument:
         self._pdf = pdfplumber.open(str(self.path))
         self.n_pages: int = len(self._pdf.pages)
 
-    def __enter__(self) -> PdfDocument:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:
