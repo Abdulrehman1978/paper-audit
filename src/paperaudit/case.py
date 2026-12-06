@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -35,7 +35,7 @@ def init_case(root: str | Path, case_id: str, seed: str | None, mode: str,
         "seed": seed,
         "mode": mode,
         "user_suspicion": suspicion,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "budget": {"max_papers": 30, "max_llm_usd": None},
     }
     (case_dir / "case.yaml").write_text(yaml.safe_dump(meta, allow_unicode=True, sort_keys=False),

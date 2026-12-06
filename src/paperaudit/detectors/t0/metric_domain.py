@@ -22,8 +22,16 @@ from importlib import resources
 import yaml
 
 from ...extract.numparse import parse_number
-from ...models import (Category, Direction, DetectorRun, Finding, IntentTag, Severity,
-                       Status, Tier)
+from ...models import (
+    Category,
+    DetectorRun,
+    Direction,
+    Finding,
+    IntentTag,
+    Severity,
+    Status,
+    Tier,
+)
 from ..base import DetectorContext, register
 
 
@@ -43,7 +51,7 @@ def load_metrics() -> dict[str, dict]:
 class MetricDomain:
     id = "range.metric_domain.v1"
     tier = Tier.T0
-    requires = {"values", "metric_labels"}
+    requires = frozenset({"values", "metric_labels"})
     description = "Values outside the possible domain of their metric"
 
     def applicable(self, ctx: DetectorContext) -> bool:

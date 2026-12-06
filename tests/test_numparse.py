@@ -15,10 +15,10 @@ from paperaudit.extract.numparse import find_numbers, parse_number
         ("1.2×10⁻⁵", D("1.2E-5")),                 # superscript exponent
         ("1.2 × 10−5", D("1.2E-5")),          # Unicode minus in exponent
         ("1.2x10^-5", D("1.2E-5")),
-        ("10³", D("1000")),
+        ("10³", D(1000)),
         ("1,234.5", D("1234.5")),
         (".5", D("0.5")),
-        ("0", D("0")),
+        ("0", D(0)),
     ],
 )
 def test_parse_values(token, expected):
@@ -34,7 +34,7 @@ def test_attached_unit():
 
 def test_percent_with_space():
     pn = parse_number("81 %")
-    assert pn.value == D("81") and pn.unit == "%"
+    assert pn.value == D(81) and pn.unit == "%"
 
 
 def test_plus_minus_and_qualifier():
@@ -63,12 +63,12 @@ def test_ambiguous_trailing_zeros_flagged():
 
 def test_range_dash_is_not_minus():
     vals = [n.value for n in find_numbers("QP 20–40 were used")]
-    assert vals == [D("20"), D("40")]
+    assert vals == [D(20), D(40)]
 
 
 def test_negative_range():
     vals = [n.value for n in find_numbers("from −50 to −30 dB")]
-    assert vals == [D("-50"), D("-30")]
+    assert vals == [D(-50), D(-30)]
 
 
 def test_identifiers_are_skipped():

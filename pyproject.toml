@@ -31,7 +31,7 @@ image = ["opencv-python-headless>=4.9", "scikit-image>=0.22", "imagehash>=4.3", 
 tables = ["docling>=2"]
 llm = ["anthropic>=0.40", "openai>=1.50"]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff==0.17.6"]
 
 [project.scripts]
 paperaudit = "paperaudit.cli:main"

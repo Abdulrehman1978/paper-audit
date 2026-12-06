@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from tasklib import load, validate  # noqa: E402
+from tasklib import load, validate
 
 
 def test_tasks_yaml_valid():
@@ -14,7 +14,7 @@ def test_tasks_yaml_valid():
 
 def test_tasks_md_up_to_date():
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_tasks_md.py"), "--check"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr
 
 

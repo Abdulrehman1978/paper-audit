@@ -26,7 +26,7 @@ class GH:
         self.repo, self.dry = repo, dry
 
     def _run(self, args: list[str]) -> str:
-        res = subprocess.run(["gh", "api", *args], text=True, capture_output=True)
+        res = subprocess.run(["gh", "api", *args], text=True, capture_output=True, check=False)
         if res.returncode != 0:
             raise RuntimeError(f"gh api {' '.join(args[:3])} failed: {res.stderr.strip()}")
         return res.stdout

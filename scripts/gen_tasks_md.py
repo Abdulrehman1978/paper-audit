@@ -28,8 +28,8 @@ def render(data: dict) -> str:
         "> 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。",
         "> 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。",
         "",
-        f"共 {len(tasks)} 项：✅ 已完成 {status_count['done']} · "
-        f"🟡 部分完成 {status_count['partial']} · ⬜ 未开始 {status_count['todo']}",
+        (f"共 {len(tasks)} 项：✅ 已完成 {status_count['done']} · "
+         f"🟡 部分完成 {status_count['partial']} · ⬜ 未开始 {status_count['todo']}"),
         "",
         "规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周",
         "",
@@ -57,8 +57,9 @@ def render(data: dict) -> str:
                          f"{t['title']} | {t['size']} | {deps} | {labels} |")
         lines.append("")
         for t in by_ms[m["id"]]:
-            lines += [f"### {t['id']}", "", f"**{t['title']}** "
-                      f"（{STATUS_MARK[t['status']]} {t['status']} · 规模 {t['size']}）", "",
+            heading = (f"**{t['title']}** "
+                       f"（{STATUS_MARK[t['status']]} {t['status']} · 规模 {t['size']}）")
+            lines += [f"### {t['id']}", "", heading, "",
                       t["desc"], "", "验收标准：", ""]
             lines += [f"- {a}" for a in t["accept"]]
             if t["deps"]:

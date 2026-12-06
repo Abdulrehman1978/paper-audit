@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Any
@@ -154,7 +154,7 @@ class DetectorRun(BaseModel):
     coverage_limit: str = ""
     duration_ms: float | None = None
     findings: list[Finding] = Field(default_factory=list)
-    started_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    started_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class ExpansionEdge(BaseModel):

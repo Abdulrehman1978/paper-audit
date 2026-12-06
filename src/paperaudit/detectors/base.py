@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from ..models import DetectorRun, LedgerValue, Status, Tier
 
@@ -25,7 +26,7 @@ class DetectorContext:
 class Detector(Protocol):
     id: str
     tier: Tier
-    requires: set[str]
+    requires: frozenset[str]
     description: str
 
     def applicable(self, ctx: DetectorContext) -> bool: ...
