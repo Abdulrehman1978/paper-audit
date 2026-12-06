@@ -1,0 +1,85 @@
+"""Command-line interface.
+
+In agent-hosted mode these commands are the tools an external coding agent calls.
+"""
+
+from __future__ import annotations
+
+import json
+
+import click
+
+from . import __version__
+from .case import init_case
+from .detectors import all_detectors
+from .extract.numparse import find_numbers, parse_number
+from .models import Finding
+
+
+@click.group()
+@click.version_option(__version__, prog_name="paperaudit")
+def main() -> None:
+    """paper-audit: evidence-first screening of scientific papers."""
+
+
+@main.group()
+def case() -> None:
+    """Create and manage cases."""
+
+
+@case.command("init")
+@click.argument("case_id")
+@click.option("--seed", help="DOI of the seed paper")
+@click.option("--mode", type=click.Choice(["api", "agent-hosted"]), default="agent-hosted",
+              show_default=True)
+@click.option("--suspicion", default="", help="What made you suspicious (free text)")
+@click.option("--root", default="cases", show_default=True, type=click.Path())
+def case_init(case_id: str, seed: str | None, mode: str, suspicion: str, root: str) -> None:
+    """Create a case directory with ledger, inbox and needs.md."""
+    path = init_case(root, case_id, seed, mode, suspicion)
+    click.echo(f"created {path}")
+
+
+@main.command("parse-number")
+@click.argument("text")
+@click.option("--all", "find_all", is_flag=True, help="Find every number in TEXT")
+def parse_number_cmd(text: str, find_all: bool) -> None:
+    """Parse numbers the way the extractor does (useful for checking PDF text)."""
+    items = find_numbers(text) if find_all else [parse_number(text)]
+    out = [{
+        "raw": n.raw, "value": None if n.value is None else str(n.value), "status": n.status,
+        "unit": n.unit, "decimals": n.decimals, "sig_figs": n.sig_figs,
+        "interval": None if n.interval() is None else [str(x) for x in n.interval()],
+        "uncertainty": None if n.uncertainty is None else str(n.uncertainty),
+        "notes": n.notes,
+    } for n in items]
+    click.echo(json.dumps(out if find_all else out[0], ensure_ascii=False, indent=2))
+
+
+@main.group()
+def detectors() -> None:
+    """Inspect registered detectors."""
+
+
+@detectors.command("list")
+def detectors_list() -> None:
+    for det_id, cls in sorted(all_detectors().items()):
+        click.echo(f"{cls.tier.value}  {det_id:32s} {cls.description}")
+
+
+@main.command("schema")
+@click.argument("name", type=click.Choice(["finding"]))
+def schema(name: str) -> None:
+    """Print a JSON schema (agent-hosted mode writes against these)."""
+    click.echo(json.dumps(Finding.model_json_schema(), indent=2))
+
+
+@main.command("run")
+@click.argument("case_dir", type=click.Path(exists=True))
+def run(case_dir: str) -> None:
+    """Run the pipeline on a case (not yet implemented)."""
+    raise click.ClickException("the pipeline is not implemented yet (milestones M-a → M-d)")
+
+
+if __name__ == "__main__":
+    main()

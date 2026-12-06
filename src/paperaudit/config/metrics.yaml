@@ -1,0 +1,83 @@
+# Metric dictionary: domain and better direction.
+# Every bound needs a note explaining why it holds. Units: values as reported
+# (percent metrics in percent).
+#
+# better: lower | higher | null
+metrics:
+  BD-rate:
+    aliases: ["BD rate", "BDBR", "Bjontegaard delta rate"]
+    unit: "%"
+    min: -100
+    max: null
+    better: lower
+    note: "relative bitrate change; a 100% saving means zero bits"
+  BD-PSNR:
+    aliases: ["BD PSNR"]
+    unit: dB
+    min: null
+    max: null
+    better: higher
+    note: "unbounded difference in dB"
+  PSNR:
+    aliases: []
+    unit: dB
+    min: 0
+    max: null
+    better: higher
+    note: "non-negative for typical 8/10-bit content"
+  SSIM:
+    aliases: []
+    unit: ""
+    min: -1
+    max: 1
+    better: higher
+    note: "bounded by definition"
+  mIoU:
+    aliases: ["mean IoU"]
+    unit: "%"
+    min: 0
+    max: 100
+    better: higher
+    note: "mean of per-class IoU in [0, 100]"
+  accuracy:
+    aliases: ["Acc", "top-1 accuracy"]
+    unit: "%"
+    min: 0
+    max: 100
+    better: higher
+    note: "proportion"
+  fidelity:
+    aliases: ["state fidelity", "gate fidelity"]
+    unit: ""
+    min: 0
+    max: 1
+    better: higher
+    note: "fidelity between quantum states/processes lies in [0, 1]"
+  efficiency:
+    aliases: ["quantum efficiency", "power conversion efficiency", "PCE"]
+    unit: "%"
+    min: 0
+    max: 100
+    better: higher
+    note: "energy conversion efficiency cannot exceed 100% (check definition: EQE with multiplication can)"
+  p-value:
+    aliases: ["p", "p value"]
+    unit: ""
+    min: 0
+    max: 1
+    better: null
+    note: "probability"
+  R2:
+    aliases: ["R^2", "R²", "coefficient of determination"]
+    unit: ""
+    min: null
+    max: 1
+    better: higher
+    note: "at most 1; can be negative for poor out-of-sample fits"
+  Allan deviation:
+    aliases: ["ADEV", "overlapping Allan deviation"]
+    unit: ""
+    min: 0
+    max: null
+    better: lower
+    note: "non-negative"

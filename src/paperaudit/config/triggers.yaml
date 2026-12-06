@@ -1,0 +1,26 @@
+# Expansion triggers (design.md §4 M7). Every expansion needs human approval.
+triggers:
+  X1:
+    when: "seed has a major+ finding or an experimental-identity conflict"
+    expand_to: "same first author, same topic"
+  X2:
+    when: "shared instrument / sample / dataset"
+    expand_to: "all documents using it (papers, patents, posters, preprints, SI)"
+  X3:
+    when: "identical main-result numbers in two documents"
+    expand_to: "digitise and compare both figures"
+  X4:
+    when: "cross-document hit concerns a main result or selling point"
+    expand_to: "group-level check"
+  X5:
+    when: "issue confirmed for one person"
+    expand_to: "PI papers without that person; other students' papers (tests person vs group)"
+  X6:
+    when: "inconsistency between versions"
+    expand_to: "preprint / erratum / other versions"
+stop:
+  consecutive_clean: 3
+  conditions:
+    - "prior-work chain exhausted"
+    - "left the shared instrument or method lineage"
+    - "remaining questions answerable only with raw data"

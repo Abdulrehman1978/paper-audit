@@ -1,0 +1,21 @@
+# Adjudicator rules (design.md §4 M9). Deterministic; versioned.
+version: rules-v0
+rules:
+  - id: no_anchor
+    when: "len(anchors) == 0 or any(a.verbatim == '' for a in anchors)"
+    then: {max_severity: info}
+  - id: extraction_uncertain
+    when: "status == 'extraction_uncertain' or extra.get('uses_uncertain_cells')"
+    then: {max_severity: minor}
+  - id: critical_needs_benign_ruled_out
+    when: "severity == 'critical' and len(benign_explanations_tried) == 0"
+    then: {set_severity: major}
+  - id: refuter_contested
+    when: "refuter.contested"
+    then: {add_flag: CONTESTED, require_human: true}
+  - id: manual_estimate
+    when: "extra.get('uses_manual_estimates')"
+    then: {max_severity: minor}
+  - id: p_strong_requires_e
+    when: "'P' in intent_tags and 'E' not in intent_tags"
+    then: {max_severity: major, require_human: true}

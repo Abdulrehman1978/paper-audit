@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "paper-audit"
+version = "0.0.1"
+description = "Evidence-first screening of scientific papers for data inconsistencies and provenance misrepresentation"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Haoyang Huang" }]
+keywords = ["research integrity", "scientific papers", "PDF", "audit", "reproducibility"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+]
+dependencies = [
+  "pydantic>=2.5",
+  "pyyaml>=6.0",
+  "click>=8.1",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+pdf = ["pymupdf>=1.24", "pdfplumber>=0.11"]
+image = ["opencv-python-headless>=4.9", "scikit-image>=0.22", "imagehash>=4.3", "pillow>=10"]
+tables = ["docling>=2"]
+llm = ["anthropic>=0.40", "openai>=1.50"]
+web = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+paperaudit = "paperaudit.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Haoyang-12138/paper-audit"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paperaudit"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
