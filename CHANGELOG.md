@@ -2,7 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+- PDF stack is pdfplumber / pdfminer.six (MIT) and pypdfium2 (Apache-2.0/BSD-3) instead of
+  PyMuPDF, which is AGPL-licensed and would impose copyleft terms on an MIT project.
+
 ### Added
+- Issue templates (bug, false positive/negative, detector proposal), PR template,
+  SECURITY.md, CODE_OF_CONDUCT.md, AGENTS.md / CLAUDE.md for coding agents.
+- Private regression harness (`PAPERAUDIT_PRIVATE_FIXTURES`, `docs/private_fixtures.md`).
+- mypy in CI and pre-commit; release workflow with PyPI trusted publishing.
 - Design document (`docs/design.md`).
 - Repository scaffold: package layout, configuration files, CLI skeleton, CI.
 - Data models for findings, detector runs, anchors and expansion edges.

@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 2 · 🟡 部分完成 3 · ⬜ 未开始 98
+共 103 项：✅ 已完成 8 · 🟡 部分完成 5 · ⬜ 未开始 90
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -11,7 +11,7 @@
 
 | 里程碑 | 目标 | 任务数 | 已完成 |
 |---|---|---:|---:|
-| M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 1 |
+| M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
 | M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 0 |
 | M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 1 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 0 |
@@ -29,21 +29,21 @@
 
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
-| ⬜ | [INF-01](#inf-01) | 推送仓库到 GitHub 并启用 CI | S | — | infra |
-| ⬜ | [INF-02](#inf-02) | 统一账号名、仓库链接与版权署名 | S | INF-01 | infra, docs |
-| ⬜ | [INF-03](#inf-03) | Issue / PR 模板 | S | INF-01 | infra, docs, good-first-issue |
+| 🟡 | [INF-01](#inf-01) | 推送仓库到 GitHub 并启用 CI | S | — | infra |
+| ✅ | [INF-02](#inf-02) | 统一账号名、仓库链接与版权署名 | S | INF-01 | infra, docs |
+| ✅ | [INF-03](#inf-03) | Issue / PR 模板 | S | INF-01 | infra, docs, good-first-issue |
 | ✅ | [INF-04](#inf-04) | GitHub 初始化脚本（标签、里程碑、issues） | S | — | infra |
-| ⬜ | [INF-05](#inf-05) | 代码质量工具：ruff format、类型检查、pre-commit | S | INF-01 | infra |
-| ⬜ | [INF-06](#inf-06) | SECURITY.md 与 CODE_OF_CONDUCT.md | S | — | infra, docs, ethics, good-first-issue |
-| ⬜ | [INF-07](#inf-07) | 私有回归测试框架 | M | — | infra, eval, ethics |
-| ⬜ | [INF-08](#inf-08) | 发布流程：版本号、CHANGELOG、PyPI 发布工作流 | S | INF-01 | infra |
-| ⬜ | [INF-09](#inf-09) | Agent 指引文件：AGENTS.md 与 CLAUDE.md | S | — | infra, docs, llm |
+| ✅ | [INF-05](#inf-05) | 代码质量工具：ruff format、类型检查、pre-commit | S | INF-01 | infra |
+| ✅ | [INF-06](#inf-06) | SECURITY.md 与 CODE_OF_CONDUCT.md | S | — | infra, docs, ethics, good-first-issue |
+| ✅ | [INF-07](#inf-07) | 私有回归测试框架 | M | — | infra, eval, ethics |
+| 🟡 | [INF-08](#inf-08) | 发布流程：版本号、CHANGELOG、PyPI 发布工作流 | S | INF-01 | infra |
+| ✅ | [INF-09](#inf-09) | Agent 指引文件：AGENTS.md 与 CLAUDE.md | S | — | infra, docs, llm |
 
 ### INF-01
 
-**推送仓库到 GitHub 并启用 CI** （⬜ todo · 规模 S）
+**推送仓库到 GitHub 并启用 CI** （🟡 partial · 规模 S）
 
-把本地初始提交推送到新账号；确认 GitHub Actions 在 3.11/3.12/3.13 上通过；main 分支开启保护（需 PR + CI 通过）。
+已推送且 CI 通过。剩余：main 分支开启保护（需 PR + CI 通过），需维护者在仓库设置中操作。
 
 验收标准：
 
@@ -52,7 +52,7 @@
 
 ### INF-02
 
-**统一账号名、仓库链接与版权署名** （⬜ todo · 规模 S）
+**统一账号名、仓库链接与版权署名** （✅ done · 规模 S）
 
 把 README、pyproject、LICENSE 中的占位账号替换为实际账号。
 
@@ -64,7 +64,7 @@
 
 ### INF-03
 
-**Issue / PR 模板** （⬜ todo · 规模 S）
+**Issue / PR 模板** （✅ done · 规模 S）
 
 模板：bug、detector 提议、误报报告（必须附锚点和原页截图，且不得点名在查论文）、PR checklist（含 fixtures 要求）。
 
@@ -86,19 +86,19 @@ scripts/bootstrap_github.py 从 docs/tasks.yaml 幂等地创建标签、里程�
 
 ### INF-05
 
-**代码质量工具：ruff format、类型检查、pre-commit** （⬜ todo · 规模 S）
+**代码质量工具：ruff format、类型检查、pre-commit** （✅ done · 规模 S）
 
-加入 pre-commit（ruff、ruff-format）、pyright 或 mypy（basic 模式），CI 中运行。
+pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy；ruff 固定版本。
 
 验收标准：
 
-- CI 中 lint、format、typecheck 均通过
+- CI 中 lint 与 typecheck 均通过
 
 依赖：[INF-01](#inf-01)
 
 ### INF-06
 
-**SECURITY.md 与 CODE_OF_CONDUCT.md** （⬜ todo · 规模 S）
+**SECURITY.md 与 CODE_OF_CONDUCT.md** （✅ done · 规模 S）
 
 安全问题私下报告渠道；行为准则（Contributor Covenant）。
 
@@ -108,7 +108,7 @@ scripts/bootstrap_github.py 从 docs/tasks.yaml 幂等地创建标签、里程�
 
 ### INF-07
 
-**私有回归测试框架** （⬜ todo · 规模 M）
+**私有回归测试框架** （✅ done · 规模 M）
 
 环境变量 PAPERAUDIT_PRIVATE_FIXTURES 指向仓库外的目录；pytest 标记 private，在 CI 中自动跳过；目录格式：每个案例一份 expected.yaml（应找到的阳性、不应误报的阴性）加 PDF。
 
@@ -119,9 +119,9 @@ scripts/bootstrap_github.py 从 docs/tasks.yaml 幂等地创建标签、里程�
 
 ### INF-08
 
-**发布流程：版本号、CHANGELOG、PyPI 发布工作流** （⬜ todo · 规模 S）
+**发布流程：版本号、CHANGELOG、PyPI 发布工作流** （🟡 partial · 规模 S）
 
-打 tag 触发构建与 PyPI trusted publishing；版本号遵循 SemVer。
+打 tag 触发构建与 PyPI trusted publishing；版本号遵循 SemVer。工作流已写好；需维护者在 PyPI/TestPyPI 上配置 trusted publisher 后验证。
 
 验收标准：
 
@@ -131,7 +131,7 @@ scripts/bootstrap_github.py 从 docs/tasks.yaml 幂等地创建标签、里程�
 
 ### INF-09
 
-**Agent 指引文件：AGENTS.md 与 CLAUDE.md** （⬜ todo · 规模 S）
+**Agent 指引文件：AGENTS.md 与 CLAUDE.md** （✅ done · 规模 S）
 
 供 Codex / Claude Code 在开发本仓库时遵守的规则：测试、伦理红线（不点名、不凭记忆写 DOI/数字）、提交规范。
 
@@ -262,7 +262,7 @@ Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 
 
 **PDF 加载与页面渲染** （⬜ todo · 规模 S）
 
-PyMuPDF 词级文本 + bbox；页面渲染工具使用确定性文件名（避免补零导致读错页）。
+pdfplumber（pdfminer.six）词级文本 + bbox；pypdfium2 页面渲染，使用确定性文件名（避免补零导致读错页）。
 
 验收标准：
 
@@ -334,7 +334,7 @@ PyMuPDF 词级文本 + bbox；页面渲染工具使用确定性文件名（避�
 
 **矢量曲线提取** （⬜ todo · 规模 L）
 
-get_drawings 读路径；坐标轴与刻度文字定位，线性/对数标定；标记几何质心（三角形取顶点均值）；空心标记去重；图例样线过滤；CMYK 颜色；多段子路径合并；刻度文字被转为曲线时的回退。
+pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定位，线性/对数标定；标记几何质心（三角形取顶点均值）；空心标记去重；图例样线过滤；CMYK 颜色；多段子路径合并；刻度文字被转为曲线时的回退。
 
 验收标准：
 

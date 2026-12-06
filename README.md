@@ -27,7 +27,7 @@
 - It does **not** send anything to authors, journals or PubPeer — only drafts.
 - LLMs never supply DOIs, numbers or citations from memory; everything is traced to fetched documents.
 
-Please read [`ETHICS.md`](ETHICS.md) before using this tool.
+Please read [`ETHICS.md`](ETHICS.md) before using this tool. Security issues: see [`SECURITY.md`](SECURITY.md). Community rules: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Run modes
 
@@ -44,7 +44,7 @@ In both modes all arithmetic, matching and severity decisions are made by determ
 git clone https://github.com/xiaozehh/paper-audit.git
 cd paper-audit
 pip install -e ".[dev]"            # core + tests
-pip install -e ".[pdf,image]"      # PDF and image extraction (needed from milestone M-a)
+pip install -e ".[pdf,image]"      # PDF (pdfplumber, pypdfium2) and image extraction
 pip install -e ".[llm]"            # optional LLM providers
 pytest
 ```

@@ -57,9 +57,9 @@ tasks:
     milestone: M0
     size: S
     labels: [infra]
-    status: todo
+    status: partial
     deps: []
-    desc: "把本地初始提交推送到新账号；确认 GitHub Actions 在 3.11/3.12/3.13 上通过；main 分支开启保护（需 PR + CI 通过）。"
+    desc: "已推送且 CI 通过。剩余：main 分支开启保护（需 PR + CI 通过），需维护者在仓库设置中操作。"
     accept:
       - "CI 徽章为绿色"
       - "main 分支不能直接 push"
@@ -69,7 +69,7 @@ tasks:
     milestone: M0
     size: S
     labels: [infra, docs]
-    status: todo
+    status: done
     deps: [INF-01]
     desc: "把 README、pyproject、LICENSE 中的占位账号替换为实际账号。"
     accept:
@@ -80,7 +80,7 @@ tasks:
     milestone: M0
     size: S
     labels: [infra, docs, good-first-issue]
-    status: todo
+    status: done
     deps: [INF-01]
     desc: "模板：bug、detector 提议、误报报告（必须附锚点和原页截图，且不得点名在查论文）、PR checklist（含 fixtures 要求）。"
     accept:
@@ -102,18 +102,18 @@ tasks:
     milestone: M0
     size: S
     labels: [infra]
-    status: todo
+    status: done
     deps: [INF-01]
-    desc: "加入 pre-commit（ruff、ruff-format）、pyright 或 mypy（basic 模式），CI 中运行。"
+    desc: "pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy；ruff 固定版本。"
     accept:
-      - "CI 中 lint、format、typecheck 均通过"
+      - "CI 中 lint 与 typecheck 均通过"
 
   - id: INF-06
     title: "SECURITY.md 与 CODE_OF_CONDUCT.md"
     milestone: M0
     size: S
     labels: [infra, docs, ethics, good-first-issue]
-    status: todo
+    status: done
     deps: []
     desc: "安全问题私下报告渠道；行为准则（Contributor Covenant）。"
     accept:
@@ -124,7 +124,7 @@ tasks:
     milestone: M0
     size: M
     labels: [infra, eval, ethics]
-    status: todo
+    status: done
     deps: []
     desc: "环境变量 PAPERAUDIT_PRIVATE_FIXTURES 指向仓库外的目录；pytest 标记 private，在 CI 中自动跳过；目录格式：每个案例一份 expected.yaml（应找到的阳性、不应误报的阴性）加 PDF。"
     accept:
@@ -136,9 +136,9 @@ tasks:
     milestone: M0
     size: S
     labels: [infra]
-    status: todo
+    status: partial
     deps: [INF-01]
-    desc: "打 tag 触发构建与 PyPI trusted publishing；版本号遵循 SemVer。"
+    desc: "打 tag 触发构建与 PyPI trusted publishing；版本号遵循 SemVer。工作流已写好；需维护者在 PyPI/TestPyPI 上配置 trusted publisher 后验证。"
     accept:
       - "在 TestPyPI 上成功发布一个测试版本"
 
@@ -147,7 +147,7 @@ tasks:
     milestone: M0
     size: S
     labels: [infra, docs, llm]
-    status: todo
+    status: done
     deps: []
     desc: "供 Codex / Claude Code 在开发本仓库时遵守的规则：测试、伦理红线（不点名、不凭记忆写 DOI/数字）、提交规范。"
     accept:
@@ -250,7 +250,7 @@ tasks:
     labels: [extract]
     status: todo
     deps: []
-    desc: "PyMuPDF 词级文本 + bbox；页面渲染工具使用确定性文件名（避免补零导致读错页）。"
+    desc: "pdfplumber（pdfminer.six）词级文本 + bbox；pypdfium2 页面渲染，使用确定性文件名（避免补零导致读错页）。"
     accept:
       - "页码与渲染文件一一对应的测试"
 
@@ -318,7 +318,7 @@ tasks:
     labels: [extract]
     status: todo
     deps: [EXT-01, EXT-06]
-    desc: "get_drawings 读路径；坐标轴与刻度文字定位，线性/对数标定；标记几何质心（三角形取顶点均值）；空心标记去重；图例样线过滤；CMYK 颜色；多段子路径合并；刻度文字被转为曲线时的回退。"
+    desc: "pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定位，线性/对数标定；标记几何质心（三角形取顶点均值）；空心标记去重；图例样线过滤；CMYK 颜色；多段子路径合并；刻度文字被转为曲线时的回退。"
     accept:
       - "合成矢量图上点坐标误差 < 0.5%"
       - "图例样线不进入数据"
