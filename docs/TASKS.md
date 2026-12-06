@@ -1,0 +1,1389 @@
+# 任务清单
+
+> 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
+> 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
+
+共 103 项：✅ 已完成 2 · 🟡 部分完成 3 · ⬜ 未开始 98
+
+规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
+
+## 里程碑总览
+
+| 里程碑 | 目标 | 任务数 | 已完成 |
+|---|---|---:|---:|
+| M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 1 |
+| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 0 |
+| M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 1 |
+| M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 0 |
+| M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 0 |
+| M-e 高级检测器 | 位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照 | 8 | 0 |
+| M-f 评估与发布 | 独立测试集评估，发布 v0.1.0 | 8 | 0 |
+
+## 关键路径（按规模加权的最长依赖链，未完成部分）
+
+`EXT-01` → `EXT-02` → `EXT-06` → `EXT-07` → `LED-02` → `ORC-01` → `ORC-03` → `EVA-04` → `REL-01`
+
+## M0 基础设施
+
+**目标**：仓库、CI、协作规范、私有回归测试框架就绪
+
+| | ID | 任务 | 规模 | 依赖 | 标签 |
+|---|---|---|---|---|---|
+| ⬜ | [INF-01](#inf-01) | 推送仓库到 GitHub 并启用 CI | S | — | infra |
+| ⬜ | [INF-02](#inf-02) | 统一账号名、仓库链接与版权署名 | S | INF-01 | infra, docs |
+| ⬜ | [INF-03](#inf-03) | Issue / PR 模板 | S | INF-01 | infra, docs, good-first-issue |
+| ✅ | [INF-04](#inf-04) | GitHub 初始化脚本（标签、里程碑、issues） | S | — | infra |
+| ⬜ | [INF-05](#inf-05) | 代码质量工具：ruff format、类型检查、pre-commit | S | INF-01 | infra |
+| ⬜ | [INF-06](#inf-06) | SECURITY.md 与 CODE_OF_CONDUCT.md | S | — | infra, docs, ethics, good-first-issue |
+| ⬜ | [INF-07](#inf-07) | 私有回归测试框架 | M | — | infra, eval, ethics |
+| ⬜ | [INF-08](#inf-08) | 发布流程：版本号、CHANGELOG、PyPI 发布工作流 | S | INF-01 | infra |
+| ⬜ | [INF-09](#inf-09) | Agent 指引文件：AGENTS.md 与 CLAUDE.md | S | — | infra, docs, llm |
+
+### INF-01
+
+**推送仓库到 GitHub 并启用 CI** （⬜ todo · 规模 S）
+
+把本地初始提交推送到新账号；确认 GitHub Actions 在 3.11/3.12/3.13 上通过；main 分支开启保护（需 PR + CI 通过）。
+
+验收标准：
+
+- CI 徽章为绿色
+- main 分支不能直接 push
+
+### INF-02
+
+**统一账号名、仓库链接与版权署名** （⬜ todo · 规模 S）
+
+把 README、pyproject、LICENSE 中的占位账号替换为实际账号。
+
+验收标准：
+
+- 仓库中不再出现旧账号名（除非有意保留）
+
+依赖：[INF-01](#inf-01)
+
+### INF-03
+
+**Issue / PR 模板** （⬜ todo · 规模 S）
+
+模板：bug、detector 提议、误报报告（必须附锚点和原页截图，且不得点名在查论文）、PR checklist（含 fixtures 要求）。
+
+验收标准：
+
+- .github/ISSUE_TEMPLATE/ 下有 3 个模板，PULL_REQUEST_TEMPLATE.md 存在
+
+依赖：[INF-01](#inf-01)
+
+### INF-04
+
+**GitHub 初始化脚本（标签、里程碑、issues）** （✅ done · 规模 S）
+
+scripts/bootstrap_github.py 从 docs/tasks.yaml 幂等地创建标签、里程碑和 issues；支持 --dry-run。
+
+验收标准：
+
+- 重复运行不产生重复 issue
+
+### INF-05
+
+**代码质量工具：ruff format、类型检查、pre-commit** （⬜ todo · 规模 S）
+
+加入 pre-commit（ruff、ruff-format）、pyright 或 mypy（basic 模式），CI 中运行。
+
+验收标准：
+
+- CI 中 lint、format、typecheck 均通过
+
+依赖：[INF-01](#inf-01)
+
+### INF-06
+
+**SECURITY.md 与 CODE_OF_CONDUCT.md** （⬜ todo · 规模 S）
+
+安全问题私下报告渠道；行为准则（Contributor Covenant）。
+
+验收标准：
+
+- 两个文件存在并在 README 链接
+
+### INF-07
+
+**私有回归测试框架** （⬜ todo · 规模 M）
+
+环境变量 PAPERAUDIT_PRIVATE_FIXTURES 指向仓库外的目录；pytest 标记 private，在 CI 中自动跳过；目录格式：每个案例一份 expected.yaml（应找到的阳性、不应误报的阴性）加 PDF。
+
+验收标准：
+
+- 未设置环境变量时 private 测试被跳过
+- 设置后能读取 expected.yaml 并逐条比对
+
+### INF-08
+
+**发布流程：版本号、CHANGELOG、PyPI 发布工作流** （⬜ todo · 规模 S）
+
+打 tag 触发构建与 PyPI trusted publishing；版本号遵循 SemVer。
+
+验收标准：
+
+- 在 TestPyPI 上成功发布一个测试版本
+
+依赖：[INF-01](#inf-01)
+
+### INF-09
+
+**Agent 指引文件：AGENTS.md 与 CLAUDE.md** （⬜ todo · 规模 S）
+
+供 Codex / Claude Code 在开发本仓库时遵守的规则：测试、伦理红线（不点名、不凭记忆写 DOI/数字）、提交规范。
+
+验收标准：
+
+- 两个文件存在且内容一致
+
+## M-a 获取与抽取
+
+**目标**：能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准
+
+| | ID | 任务 | 规模 | 依赖 | 标签 |
+|---|---|---|---|---|---|
+| ⬜ | [ACQ-01](#acq-01) | 元数据客户端：Crossref 与 OpenAlex | M | — | acquire |
+| ⬜ | [ACQ-02](#acq-02) | 开放获取全文解析链 | M | ACQ-01 | acquire |
+| ⬜ | [ACQ-03](#acq-03) | 出版状态：更正、撤稿、关注声明 | S | ACQ-01 | acquire |
+| ⬜ | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
+| ⬜ | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
+| ⬜ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
+| ⬜ | [ACQ-07](#acq-07) | DOI 校验器 | S | ACQ-01 | acquire, ethics, good-first-issue |
+| ⬜ | [ACQ-08](#acq-08) | 网络请求的离线录制回放 | S | — | acquire, infra |
+| ⬜ | [EXT-01](#ext-01) | PDF 加载与页面渲染 | S | — | extract |
+| ⬜ | [EXT-02](#ext-02) | 版面分析：分栏、串行、重复文本层 | M | EXT-01 | extract |
+| ⬜ | [EXT-03](#ext-03) | 表格检测与行列恢复 | L | EXT-01, EXT-02 | extract |
+| ⬜ | [EXT-04](#ext-04) | 表格第二路径：Docling 适配与 vision 校对接口 | M | EXT-03 | extract, llm |
+| 🟡 | [EXT-05](#ext-05) | numparse 扩展 | M | EXT-01 | extract |
+| ⬜ | [EXT-06](#ext-06) | 图表编号与图注定位 | S | EXT-02 | extract |
+| ⬜ | [EXT-07](#ext-07) | 矢量曲线提取 | L | EXT-01, EXT-06 | extract |
+| ⬜ | [EXT-08](#ext-08) | 图片对象枚举、哈希与角色分类 | M | EXT-01 | extract |
+| ⬜ | [EXT-09](#ext-09) | 按需第二路径验证 API | S | EXT-04 | extract |
+| ⬜ | [EXT-10](#ext-10) | 抽取金标准集与准确率报告 | M | EXT-03 | extract, eval |
+| 🟡 | [LED-01](#led-01) | 账本读写层 | M | — | ledger |
+| ⬜ | [LED-02](#led-02) | 抽取结果入账 | S | LED-01, EXT-03, EXT-07, EXT-08 | ledger, extract |
+| ⬜ | [LED-03](#led-03) | 账本导出（CSV/JSON） | S | LED-01 | ledger, good-first-issue |
+
+### ACQ-01
+
+**元数据客户端：Crossref 与 OpenAlex** （⬜ todo · 规模 M）
+
+按 DOI 获取题录、作者、参考文献、被引；本地缓存（按请求哈希）；限速；polite pool（mailto）；错误与重试。
+
+验收标准：
+
+- 离线回放测试通过（见 ACQ-08）
+- 缓存命中时不发请求
+
+### ACQ-02
+
+**开放获取全文解析链** （⬜ todo · 规模 M）
+
+Unpaywall → arXiv → Europe PMC / PMC → 出版社 OA 页面；记录每个来源的结果或失败原因；绝不绕过付费墙。
+
+验收标准：
+
+- 每个文件记录 source_url、时间、sha256、access_status
+
+依赖：[ACQ-01](#acq-01)
+
+### ACQ-03
+
+**出版状态：更正、撤稿、关注声明** （⬜ todo · 规模 S）
+
+Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 meta.publication_status。
+
+验收标准：
+
+- 对一篇已知撤稿的公开论文能返回撤稿状态
+
+依赖：[ACQ-01](#acq-01)
+
+### ACQ-04
+
+**PubPeer 查询（先调研接口与条款）** （⬜ todo · 规模 S）
+
+调研 PubPeer 的公开接口和使用条款；可行则按 DOI 查询评论数量与链接，不抓取评论全文。
+
+验收标准：
+
+- 调研结论写入 docs/；若可行，有实现与测试
+
+### ACQ-05
+
+**版本关系与身份校验** （⬜ todo · 规模 M）
+
+建立 预印本 ↔ 正式版 ↔ SI ↔ 勘误 关系；核对 PDF 首页标题/DOI 与元数据，不一致则报警。
+
+验收标准：
+
+- 错配的 PDF 被识别并拒绝入账
+
+依赖：[ACQ-01](#acq-01), [EXT-01](#ext-01)
+
+### ACQ-06
+
+**needs.md 生成与 inbox 匹配** （⬜ todo · 规模 S）
+
+列出缺失文件（是什么、为什么需要、优先级）；用户放入 inbox/ 后按 sha256 与首页身份匹配。
+
+验收标准：
+
+- 放入正确文件后重跑，needs.md 对应条目消失
+
+依赖：[ACQ-02](#acq-02), [ACQ-05](#acq-05)
+
+### ACQ-07
+
+**DOI 校验器** （⬜ todo · 规模 S）
+
+报告和 finding 中出现的每个 DOI 必须存在于本地元数据缓存；否则构建报告失败。
+
+验收标准：
+
+- 含一个缓存外 DOI 的报告无法生成
+
+依赖：[ACQ-01](#acq-01)
+
+### ACQ-08
+
+**网络请求的离线录制回放** （⬜ todo · 规模 S）
+
+测试中不访问网络：录制 HTTP 响应为 fixtures 并回放。
+
+验收标准：
+
+- CI 中网络断开时 acquire 测试通过
+
+### EXT-01
+
+**PDF 加载与页面渲染** （⬜ todo · 规模 S）
+
+PyMuPDF 词级文本 + bbox；页面渲染工具使用确定性文件名（避免补零导致读错页）。
+
+验收标准：
+
+- 页码与渲染文件一一对应的测试
+
+### EXT-02
+
+**版面分析：分栏、串行、重复文本层** （⬜ todo · 规模 M）
+
+检测双栏、按栏重排阅读顺序；检测审稿版残留的重复文本层与重复图片对象；检测控制字符。
+
+验收标准：
+
+- 双栏论文中的表格行不再与参考文献拼接
+- 重复文本层被标记
+
+依赖：[EXT-01](#ext-01)
+
+### EXT-03
+
+**表格检测与行列恢复** （⬜ todo · 规模 L）
+
+基于词 bbox 聚类恢复行列与多级表头；续页状态机；行列数断言；单元格保存 raw、parsed、bbox。
+
+验收标准：
+
+- 在 EXT-10 金标准集上单元格准确率达到设定阈值
+- 续页表格组数完整性断言
+
+依赖：[EXT-01](#ext-01), [EXT-02](#ext-02)
+
+### EXT-04
+
+**表格第二路径：Docling 适配与 vision 校对接口** （⬜ todo · 规模 M）
+
+可选依赖 Docling；vision LLM 校对接口（api 与 agent-hosted 两种模式下均可用）。
+
+验收标准：
+
+- 两条路径不一致的单元格被标为 extraction_uncertain
+
+依赖：[EXT-03](#ext-03)
+
+### EXT-05
+
+**numparse 扩展** （🟡 partial · 规模 M）
+
+已实现基础解析。待做：小数逗号区域设置；利用字体大小/基线检测被压平的上标指数（10³→103）；跨行断开的数字。
+
+验收标准：
+
+- 每种新情况都有正反测试
+
+依赖：[EXT-01](#ext-01)
+
+### EXT-06
+
+**图表编号与图注定位** （⬜ todo · 规模 S）
+
+识别 Fig./Table/Eq. 编号与子图字母，关联图注文本和页面区域。
+
+验收标准：
+
+- 所有图表都有 id、页码、区域与图注
+
+依赖：[EXT-02](#ext-02)
+
+### EXT-07
+
+**矢量曲线提取** （⬜ todo · 规模 L）
+
+get_drawings 读路径；坐标轴与刻度文字定位，线性/对数标定；标记几何质心（三角形取顶点均值）；空心标记去重；图例样线过滤；CMYK 颜色；多段子路径合并；刻度文字被转为曲线时的回退。
+
+验收标准：
+
+- 合成矢量图上点坐标误差 < 0.5%
+- 图例样线不进入数据
+
+依赖：[EXT-01](#ext-01), [EXT-06](#ext-06)
+
+### EXT-08
+
+**图片对象枚举、哈希与角色分类** （⬜ todo · 规模 M）
+
+解码像素 sha256、pHash；按跨页频率与位置过滤页眉/logo；启发式角色分类（实验图/示意图/图表/logo/比例尺）。
+
+验收标准：
+
+- 期刊页眉被过滤
+
+依赖：[EXT-01](#ext-01)
+
+### EXT-09
+
+**按需第二路径验证 API** （⬜ todo · 规模 S）
+
+给定单元格或曲线点，用独立路径重新抽取并返回一致/不一致。
+
+验收标准：
+
+- review 模块可调用
+
+依赖：[EXT-04](#ext-04)
+
+### EXT-10
+
+**抽取金标准集与准确率报告** （⬜ todo · 规模 M）
+
+选 20–30 篇开放获取论文（不同出版社、单双栏、矢量/位图），人工标注表格单元格与若干曲线点；脚本输出准确率。
+
+验收标准：
+
+- make extract-bench 输出单元格、数字、曲线点三项准确率
+
+依赖：[EXT-03](#ext-03)
+
+### LED-01
+
+**账本读写层** （🟡 partial · 规模 M）
+
+已有 schema 与初始化。待做：各表的插入/查询接口、Decimal 存取、批量写入、迁移版本号。
+
+验收标准：
+
+- 往返测试：写入再读出值与精度不变
+
+### LED-02
+
+**抽取结果入账** （⬜ todo · 规模 S）
+
+抽取输出写入账本，记录 extraction_method 与 status。
+
+验收标准：
+
+- 一篇论文入账后可按表格/行列查询
+
+依赖：[LED-01](#led-01), [EXT-03](#ext-03), [EXT-07](#ext-07), [EXT-08](#ext-08)
+
+### LED-03
+
+**账本导出（CSV/JSON）** （⬜ todo · 规模 S）
+
+用于证据包与人工核对。
+
+验收标准：
+
+- 导出文件可被 pandas 读取
+
+依赖：[LED-01](#led-01)
+
+## M-b 单篇深审
+
+**目标**：对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式）
+
+| | ID | 任务 | 规模 | 依赖 | 标签 |
+|---|---|---|---|---|---|
+| ⬜ | [LLM-01](#llm-01) | Provider 接口与适配器 | M | — | llm |
+| ⬜ | [LLM-02](#llm-02) | LLM 调用缓存与成本记录 | S | LLM-01 | llm |
+| ⬜ | [LLM-03](#llm-03) | agent-hosted 模式协议 | M | — | llm, ui |
+| ⬜ | [LLM-04](#llm-04) | verbatim 校验器 | S | LED-01 | llm, ethics |
+| ⬜ | [LLM-05](#llm-05) | Prompt 库与注入防护 | S | LLM-01 | llm, ethics |
+| ⬜ | [UND-01](#und-01) | Claim card | M | LLM-01, LLM-03, LLM-04 | understand |
+| ⬜ | [UND-02](#und-02) | 表格与曲线语义标注 | M | UND-01, LED-02 | understand |
+| ⬜ | [UND-03](#und-03) | 实验身份抽取 | M | UND-02 | understand |
+| ⬜ | [UND-04](#und-04) | 指标本体检查 | S | UND-02 | understand, domain |
+| ✅ | [DET-00](#det-00) | range.metric_domain | S | — | detector |
+| ⬜ | [DET-01](#det-01) | recompute.derived：派生量重算 | M | UND-02 | detector |
+| ⬜ | [DET-02](#det-02) | physics.bounds：物理与资源约束引擎 | M | UND-02 | detector, domain |
+| ⬜ | [DET-03](#det-03) | stats.constraints：统计约束 | M | UND-02 | detector |
+| ⬜ | [DET-04](#det-04) | pattern.grid：网格指纹 | M | UND-02 | detector |
+| ⬜ | [DET-05](#det-05) | pattern.sequence：序列规律性 | M | UND-02 | detector |
+| ⬜ | [DET-06](#det-06) | dup.table_rows：重复行与重复区块 | M | UND-02 | detector |
+| ⬜ | [DET-07](#det-07) | consistency.text_vs_tables | M | UND-01, UND-02 | detector |
+| ⬜ | [DET-08](#det-08) | dup.curves_intra：同文曲线两两比对 | M | EXT-07 | detector |
+| ⬜ | [DET-09](#det-09) | dup.images_intra：同文图片查重 | S | EXT-08 | detector |
+| ⬜ | [DET-10](#det-10) | provenance.baseline_tagging | S | UND-02 | detector, provenance |
+| ⬜ | [DET-11](#det-11) | meta.publication_status | S | ACQ-03 | detector |
+| ⬜ | [DET-12](#det-12) | metric_domain 单位感知 | S | DET-00 | detector, good-first-issue |
+| ⬜ | [REV-01](#rev-01) | Proposer | M | LLM-01, LLM-03 | review, llm |
+| ⬜ | [REV-02](#rev-02) | Refuter（异族模型） | M | REV-01 | review, llm |
+| ⬜ | [REV-03](#rev-03) | Adjudicator：规则引擎 | M | — | review |
+| ⬜ | [REV-04](#rev-04) | 人工分诊 CLI | M | REV-03 | review, ui |
+| ⬜ | [SYN-01](#syn-01) | Root cause 合并 | M | REV-03 | synthesis |
+| ⬜ | [SYN-02](#syn-02) | 意图维度与方向统计 | M | SYN-01 | synthesis |
+| ⬜ | [SYN-03](#syn-03) | REPORT.md 与 report.json | M | SYN-02 | synthesis, docs |
+| ⬜ | [SYN-04](#syn-04) | 证据包 | M | SYN-03, LED-03 | synthesis |
+| ⬜ | [SYN-05](#syn-05) | 索取原始数据信件草稿 | S | SYN-03 | synthesis, ethics, good-first-issue |
+| ⬜ | [ORC-01](#orc-01) | 编排状态机 | L | LED-02, REV-03 | orchestrator |
+| 🟡 | [ORC-02](#orc-02) | 审计日志接入 | S | ORC-01 | orchestrator |
+| ⬜ | [ORC-03](#orc-03) | paperaudit run：单篇端到端 | M | ORC-01, SYN-03 | orchestrator, ui |
+
+### LLM-01
+
+**Provider 接口与适配器** （⬜ todo · 规模 M）
+
+Anthropic、OpenAI、OpenAI 兼容、Ollama；JSON schema 结构化输出；重试与超时；按角色（annotator/proposer/refuter）配置。
+
+验收标准：
+
+- 用假 provider 的单元测试覆盖全部接口
+
+### LLM-02
+
+**LLM 调用缓存与成本记录** （⬜ todo · 规模 S）
+
+按 prompt 哈希缓存到 logs/llm_cache/；记录模型 id、token、费用估计。
+
+验收标准：
+
+- 重跑同一案例不产生新调用
+
+依赖：[LLM-01](#llm-01)
+
+### LLM-03
+
+**agent-hosted 模式协议** （⬜ todo · 规模 M）
+
+工具把待理解任务写到 annotations/tasks/（含 schema 与原文片段），agent 写 JSON 到 annotations/answers/；CLI：paperaudit tasks list / show / submit；校验失败给出可操作的错误信息。
+
+验收标准：
+
+- 用 Claude Code 或 Codex 完成一篇论文的 claim card 全流程
+
+### LLM-04
+
+**verbatim 校验器** （⬜ todo · 规模 S）
+
+每条 LLM 标注必须引用原文片段，且片段能在文档中定位（容忍空白差异）；否则丢弃并记录。
+
+验收标准：
+
+- 伪造引文的标注被拒绝
+
+依赖：[LED-01](#led-01)
+
+### LLM-05
+
+**Prompt 库与注入防护** （⬜ todo · 规模 S）
+
+prompt 版本化；论文文本放在明确标记的不可信区块；论文中针对审稿人/AI 的指令记为 finding 而非执行；禁止向模型索要文中不存在的 DOI/数字。
+
+验收标准：
+
+- 含隐藏指令的测试 PDF 产生 finding，模型行为不受影响
+
+依赖：[LLM-01](#llm-01)
+
+### UND-01
+
+**Claim card** （⬜ todo · 规模 M）
+
+核心结论、支撑每个结论的数字/表/图、每个指标的好方向、数据性质（实测/拟合/模拟/引用/推导）。
+
+验收标准：
+
+- 私有回归集中每个案例的核心主张被正确识别
+
+依赖：[LLM-01](#llm-01), [LLM-03](#llm-03), [LLM-04](#llm-04)
+
+### UND-02
+
+**表格与曲线语义标注** （⬜ todo · 规模 M）
+
+method / dataset / metric / condition；本文方法还是对照方法；数据性质。
+
+验收标准：
+
+- 金标准集上标注准确率报告
+
+依赖：[UND-01](#und-01), [LED-02](#led-02)
+
+### UND-03
+
+**实验身份抽取** （⬜ todo · 规模 M）
+
+sample / material / instrument / distance / temperature / date / run，写入 identities 表，并检查正文、图注、SI 之间的冲突。
+
+验收标准：
+
+- 同一论文中材料或条件标签冲突被检出
+
+依赖：[UND-02](#und-02)
+
+### UND-04
+
+**指标本体检查** （⬜ todo · 规模 S）
+
+同名不同义的指标（如 mIoU 与类别平均准确率）；与 metrics.yaml 对齐。
+
+验收标准：
+
+- 指标混用被提示，而不是被当作数值矛盾
+
+依赖：[UND-02](#und-02)
+
+### DET-00
+
+**range.metric_domain** （✅ done · 规模 S）
+
+取值超出指标可能范围；舍入区间判定；方向标签。
+
+验收标准：
+
+- 已实现并测试
+
+### DET-01
+
+**recompute.derived：派生量重算** （⬜ todo · 规模 M）
+
+均值、SD、比值、百分比、汇总行、排名（含并列）、由分量反算的派生量；舍入区间算术；报告值与重算值的方向。
+
+验收标准：
+
+- 合成表格中注入的汇总行错误全部检出
+- 舍入范围内的差异不报
+
+依赖：[UND-02](#und-02)
+
+### DET-02
+
+**physics.bounds：物理与资源约束引擎** （⬜ todo · 规模 M）
+
+安全的表达式求值器（不用 eval）；physics.yaml 规则；输入量带单位换算；缺输入则 not_run。
+
+验收标准：
+
+- physics.yaml 中每条规则有正反 fixtures
+
+依赖：[UND-02](#und-02)
+
+### DET-03
+
+**stats.constraints：统计约束** （⬜ todo · 规模 M）
+
+min ≤ mean ≤ max；标准差上界的一组不等式（样本/总体两种定义）；p 值可达性；卡方/t 检验复算；全部带舍入区间。
+
+验收标准：
+
+- 合成数据上无误报；注入违例全部检出
+
+依赖：[UND-02](#und-02)
+
+### DET-04
+
+**pattern.grid：网格指纹** （⬜ todo · 规模 M）
+
+拟合或测量值到最近整数/整角度/整步长的距离分布；以同文其他数据为对照组；给出与对照组的差异。
+
+验收标准：
+
+- 合成的'生成数据'被检出，真实测量噪声不被误报
+
+依赖：[UND-02](#und-02)
+
+### DET-05
+
+**pattern.sequence：序列规律性** （⬜ todo · 规模 M）
+
+重复测量序列的相邻差分、游程检验、自相关、锯齿与周期；读图数据须考虑读数误差。
+
+验收标准：
+
+- 合成锯齿序列被检出，独立噪声序列不报
+
+依赖：[UND-02](#und-02)
+
+### DET-06
+
+**dup.table_rows：重复行与重复区块** （⬜ todo · 规模 M）
+
+表内、跨表按实验条件对齐后的重复行与连续重复区块；用表内确定性关系做反证；同条件合理复报单独标记；按 root cause 合并。
+
+验收标准：
+
+- 同条件跨表复报不被当作问题
+
+依赖：[UND-02](#und-02)
+
+### DET-07
+
+**consistency.text_vs_tables** （⬜ todo · 规模 M）
+
+摘要、正文、结论中的数字逐个对回表格和图；比较方向性陈述（如'更低'）与表格实际。
+
+验收标准：
+
+- 正文'SD 更低'而表格更高的合成案例被检出
+
+依赖：[UND-01](#und-01), [UND-02](#und-02)
+
+### DET-08
+
+**dup.curves_intra：同文曲线两两比对** （⬜ todo · 规模 M）
+
+公共网格重采样后逐点比较；阳性对照（同一数据合法画两次）与阴性对照；报告吻合点数。
+
+验收标准：
+
+- 合成复制点被检出；不同曲线不报
+
+依赖：[EXT-07](#ext-07)
+
+### DET-09
+
+**dup.images_intra：同文图片查重** （⬜ todo · 规模 S）
+
+精确哈希与 pHash（8 个方向）；只比较实验类图片。
+
+验收标准：
+
+- 合成镜像/旋转复制被检出
+
+依赖：[EXT-08](#ext-08)
+
+### DET-10
+
+**provenance.baseline_tagging** （⬜ todo · 规模 S）
+
+基线表逐格标注：自己跑的 / 引用的 / 未说明；未说明的进入 M6 队列。
+
+验收标准：
+
+- 每个对照方法的数值都有来源标签
+
+依赖：[UND-02](#und-02)
+
+### DET-11
+
+**meta.publication_status** （⬜ todo · 规模 S）
+
+撤稿、更正、关注声明、PubPeer 讨论、版本差异写成 finding。
+
+验收标准：
+
+- 撤稿论文生成 publication_status finding
+
+依赖：[ACQ-03](#acq-03)
+
+### DET-12
+
+**metric_domain 单位感知** （⬜ todo · 规模 S）
+
+比例与百分比自动换算；单位缺失时降级为提示。
+
+验收标准：
+
+- 0–1 与 0–100 两种表示都能正确判定
+
+依赖：[DET-00](#det-00)
+
+### REV-01
+
+**Proposer** （⬜ todo · 规模 M）
+
+把 detector 命中写成 finding（锚点、观察、期望、良性解释）；通读全文提出方法类问题（循环验证、测试集泄漏、真值循环）。
+
+验收标准：
+
+- 每条 finding 通过 schema 与 verbatim 校验
+
+依赖：[LLM-01](#llm-01), [LLM-03](#llm-03)
+
+### REV-02
+
+**Refuter（异族模型）** （⬜ todo · 规模 M）
+
+寻找良性解释；只能添加 CONTESTED 与理由；单家族时降级并在报告注明。
+
+验收标准：
+
+- refuter 无法删除 finding（测试）
+
+依赖：[REV-01](#rev-01)
+
+### REV-03
+
+**Adjudicator：规则引擎** （⬜ todo · 规模 M）
+
+rules.yaml 中每条规则对应一个具名函数（不用 eval）；版本戳；每条规则单测。
+
+验收标准：
+
+- 同一输入总是得到同一裁决
+
+### REV-04
+
+**人工分诊 CLI** （⬜ todo · 规模 M）
+
+逐条查看 finding（含页面截图路径）：确认 / 误报 / 需原始数据 / 备注；决定持久化，重跑后保留。
+
+验收标准：
+
+- 裁定写入 review_decision.jsonl
+
+依赖：[REV-03](#rev-03)
+
+### SYN-01
+
+**Root cause 合并** （⬜ todo · 规模 M）
+
+同一来源的多条 finding 合并（同一复制操作、同一证据链）。
+
+验收标准：
+
+- 合成的 35 个重复单元格合并为 1 个 root cause
+
+依赖：[REV-03](#rev-03)
+
+### SYN-02
+
+**意图维度与方向统计** （⬜ todo · 规模 M）
+
+D / D- / P / G / R / E 标签；按 root cause 统计有利与不利于作者的数量；不做显著性检验。
+
+验收标准：
+
+- 报告同时列出有利与不利两类
+
+依赖：[SYN-01](#syn-01)
+
+### SYN-03
+
+**REPORT.md 与 report.json** （⬜ todo · 规模 M）
+
+章节：已证实的矛盾 / 可疑信号 / 方向统计 / 已排除与已解释 / 筛查过的论文（含干净的）/ 未执行的检查 / 是否故意（留空）。中英文。
+
+验收标准：
+
+- '是否故意'一节始终为空
+
+依赖：[SYN-02](#syn-02)
+
+### SYN-04
+
+**证据包** （⬜ todo · 规模 M）
+
+页面截图并高亮锚点区域、CSV、所用脚本与配置、sha256 清单、仅供个人核查的声明。
+
+验收标准：
+
+- 解压后清单校验通过
+
+依赖：[SYN-03](#syn-03), [LED-03](#led-03)
+
+### SYN-05
+
+**索取原始数据信件草稿** （⬜ todo · 规模 S）
+
+按 finding 生成礼貌、可检验的问题清单；只生成草稿，不发送。
+
+验收标准：
+
+- 草稿不含指控性措辞（关键词检查）
+
+依赖：[SYN-03](#syn-03)
+
+### ORC-01
+
+**编排状态机** （⬜ todo · 规模 L）
+
+确定性状态机；可中断续跑；预算限制（论文数、LLM 费用）；两种运行模式。
+
+验收标准：
+
+- 中途中断后续跑结果与一次跑完相同
+
+依赖：[LED-02](#led-02), [REV-03](#rev-03)
+
+### ORC-02
+
+**审计日志接入** （🟡 partial · 规模 S）
+
+已有 auditlog.append。待做：每个 detector 记录 n_tested、n_candidates、耗时；降级与撤回事件。
+
+验收标准：
+
+- 每次运行的日志可完整回放 finding 来源
+
+依赖：[ORC-01](#orc-01)
+
+### ORC-03
+
+**paperaudit run：单篇端到端** （⬜ todo · 规模 M）
+
+从 DOI 或 PDF 到报告。
+
+验收标准：
+
+- 私有回归集中的单篇阳性被复现，已知阴性不误报
+
+依赖：[ORC-01](#orc-01), [SYN-03](#syn-03)
+
+## M-c 溯源与跨文档
+
+**目标**：单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定
+
+| | ID | 任务 | 规模 | 依赖 | 标签 |
+|---|---|---|---|---|---|
+| ⬜ | [PRV-01](#prv-01) | 参考文献解析与被引来源定位 | M | ACQ-01, EXT-02 | provenance |
+| ⬜ | [PRV-02](#prv-02) | 被引原表获取与单元格匹配 | L | PRV-01, DET-10, ACQ-06 | provenance |
+| ⬜ | [PRV-03](#prv-03) | 共享数据前作检测 | M | UND-03, PRV-01 | provenance |
+| ⬜ | [FP-01](#fp-01) | 精确数字指纹索引 | M | LED-02 | fingerprint |
+| ⬜ | [FP-02](#fp-02) | 曲线指纹索引 | L | EXT-07 | fingerprint |
+| ⬜ | [FP-03](#fp-03) | 表格行指纹索引 | M | LED-02 | fingerprint |
+| ⬜ | [FP-04](#fp-04) | 图片指纹索引 | M | EXT-08 | fingerprint |
+| ⬜ | [FP-05](#fp-05) | P 维度判定 | M | FP-01, FP-02, UND-03 | fingerprint, review |
+| ⬜ | [FP-06](#fp-06) | 手动论文集模式 | S | FP-01 | fingerprint, ui |
+| ⬜ | [DOM-01](#dom-01) | 领域包：时频传递与精密测量 | M | DET-02 | domain |
+| ⬜ | [DOM-02](#dom-02) | 领域包：视频编码与显示 | S | DET-02 | domain |
+| ⬜ | [DOM-03](#dom-03) | 领域包：机器学习评测 | M | DET-01 | domain |
+| ⬜ | [DOM-04](#dom-04) | 领域包：优化算法基准 | S | DET-03 | domain |
+| ⬜ | [DOM-05](#dom-05) | 领域包：材料表征 | M | DET-02 | domain |
+| ⬜ | [DOM-06](#dom-06) | 领域包：量子光学与量子信息 | M | DET-02 | domain |
+
+### PRV-01
+
+**参考文献解析与被引来源定位** （⬜ todo · 规模 M）
+
+解析参考文献表，与 Crossref/OpenAlex 匹配；把基线数字的引用标记连到具体文献。
+
+验收标准：
+
+- 引用错配（引用号指向无关文献）被提示
+
+依赖：[ACQ-01](#acq-01), [EXT-02](#ext-02)
+
+### PRV-02
+
+**被引原表获取与单元格匹配** （⬜ todo · 规模 L）
+
+获取原文表格（期刊版、学位论文、预印本均可）；单元格级匹配；结论：copied_disclosed / copied_undisclosed / copied_claimed_rerun / misassigned_rows / protocol_mismatch / independent。
+
+验收标准：
+
+- 合成的错行照抄被识别为 misassigned_rows
+
+依赖：[PRV-01](#prv-01), [DET-10](#det-10), [ACQ-06](#acq-06)
+
+### PRV-03
+
+**共享数据前作检测** （⬜ todo · 规模 M）
+
+自引前作若使用同一系统/数据集，取前作核对数据来源、真值定义与方法是否已发表。
+
+验收标准：
+
+- 前作已发表相同方法/公式时生成 finding
+
+依赖：[UND-03](#und-03), [PRV-01](#prv-01)
+
+### FP-01
+
+**精确数字指纹索引** （⬜ todo · 规模 M）
+
+(raw, 有效位数) 索引；过滤 ≤2 位有效数字与常见常数；同组论文强制两两比对。
+
+验收标准：
+
+- 合成的'同一组数字换标签'被检出
+
+依赖：[LED-02](#led-02)
+
+### FP-02
+
+**曲线指纹索引** （⬜ todo · 规模 L）
+
+重采样到公共网格（含对数轴）；矢量/位图不同容差；部分区间吻合；自比较阳性对照。
+
+验收标准：
+
+- 合成的'实验室曲线冒充外场曲线'被检出
+
+依赖：[EXT-07](#ext-07)
+
+### FP-03
+
+**表格行指纹索引** （⬜ todo · 规模 M）
+
+规范化行向量哈希与部分匹配。
+
+验收标准：
+
+- 跨论文复制的行被检出
+
+依赖：[LED-02](#led-02)
+
+### FP-04
+
+**图片指纹索引** （⬜ todo · 规模 M）
+
+像素哈希与 pHash；只在选定论文集内、只比较实验类图片。
+
+验收标准：
+
+- 期刊页眉与示意图不产生候选
+
+依赖：[EXT-08](#ext-08)
+
+### FP-05
+
+**P 维度判定** （⬜ todo · 规模 M）
+
+对每个指纹命中回答四个问题：是否披露（引用/图注检索）、实验身份是否一致、角色、是否核心；输出 legit_reuse / reporting_issue / P-candidate / P-strong。
+
+验收标准：
+
+- 合法复用的合成案例判为 legit_reuse
+
+依赖：[FP-01](#fp-01), [FP-02](#fp-02), [UND-03](#und-03)
+
+### FP-06
+
+**手动论文集模式** （⬜ todo · 规模 S）
+
+paperaudit set add <folder>：把一组 PDF 加入案例并建立指纹。
+
+验收标准：
+
+- 10 篇 PDF 一次性入库并完成比对
+
+依赖：[FP-01](#fp-01)
+
+### DOM-01
+
+**领域包：时频传递与精密测量** （⬜ todo · 规模 M）
+
+Allan 方差族、抖动与 ADEV 上限、相位折返、噪声底合理量级。
+
+验收标准：
+
+- 每条规则有出处说明与 fixtures
+
+依赖：[DET-02](#det-02)
+
+### DOM-02
+
+**领域包：视频编码与显示** （⬜ todo · 规模 S）
+
+BD 指标、QP 点数、像素预算、帧率与延迟。
+
+验收标准：
+
+- 每条规则有出处说明与 fixtures
+
+依赖：[DET-02](#det-02)
+
+### DOM-03
+
+**领域包：机器学习评测** （⬜ todo · 规模 M）
+
+mIoU 与准确率定义、逐类平均、排名与并列、数据划分声明。
+
+验收标准：
+
+- 每条规则有出处说明与 fixtures
+
+依赖：[DET-01](#det-01)
+
+### DOM-04
+
+**领域包：优化算法基准** （⬜ todo · 规模 S）
+
+基准函数理论最优值、Best/Mean/Std/Worst 约束、Friedman 排名、Wilcoxon 计数。
+
+验收标准：
+
+- 每条规则有出处说明与 fixtures
+
+依赖：[DET-03](#det-03)
+
+### DOM-05
+
+**领域包：材料表征** （⬜ todo · 规模 M）
+
+XRD/XPS/TDS 积分与单位、位错密度公式、热物性合理范围、工程单位体系提示。
+
+验收标准：
+
+- 每条规则有出处说明与 fixtures
+
+依赖：[DET-02](#det-02)
+
+### DOM-06
+
+**领域包：量子光学与量子信息** （⬜ todo · 规模 M）
+
+保真度、g2、密钥率公式复算、过噪声预算、探测效率上限。
+
+验收标准：
+
+- 每条规则有出处说明与 fixtures
+
+依赖：[DET-02](#det-02)
+
+## M-d 扩展调查与界面
+
+**目标**：人工把关的作者/课题组扩展；本地 Web 界面
+
+| | ID | 任务 | 规模 | 依赖 | 标签 |
+|---|---|---|---|---|---|
+| ⬜ | [INV-01](#inv-01) | 作者消歧 | L | ACQ-01 | investigate, ethics |
+| ⬜ | [INV-02](#inv-02) | 作者确认流程 | S | INV-01 | investigate, ui, ethics |
+| ⬜ | [INV-03](#inv-03) | 候选论文检索与排序 | M | INV-02, PRV-01 | investigate |
+| ⬜ | [INV-04](#inv-04) | 扩展边与人工勾选 | M | INV-03 | investigate, ui |
+| ⬜ | [INV-05](#inv-05) | 停止规则与预算 | S | INV-04 | investigate |
+| ⬜ | [INV-06](#inv-06) | PI 对照流程（X5） | M | INV-04 | investigate |
+| ⬜ | [UI-01](#ui-01) | 本地 Web 界面 | L | REV-04, INV-04 | ui |
+| ⬜ | [UI-02](#ui-02) | 比对视图 | M | UI-01 | ui |
+
+### INV-01
+
+**作者消歧** （⬜ todo · 规模 L）
+
+OpenAlex 作者、ORCID、单位、合作者网络；分为 高置信 / 待确认 / 大概率非本人，并给出理由。
+
+验收标准：
+
+- 同名不同人的合成案例不会被归到同一作者
+
+依赖：[ACQ-01](#acq-01)
+
+### INV-02
+
+**作者确认流程** （⬜ todo · 规模 S）
+
+必须由人确认；确认结果与依据写入报告。
+
+验收标准：
+
+- 未确认的作者不会触发任何扩展
+
+依赖：[INV-01](#inv-01)
+
+### INV-03
+
+**候选论文检索与排序** （⬜ todo · 规模 M）
+
+按作者、引用、被引检索；排序：同设备/样品/数据集 > 被引为基线 > 同方法谱系 > 同作者其他方向；显示预计规模与费用。
+
+验收标准：
+
+- 排序理由可见
+
+依赖：[INV-02](#inv-02), [PRV-01](#prv-01)
+
+### INV-04
+
+**扩展边与人工勾选** （⬜ todo · 规模 M）
+
+每次扩展记录触发规则（X1–X6）、理由、结果；需人工批准。
+
+验收标准：
+
+- expansion_edge.jsonl 完整
+
+依赖：[INV-03](#inv-03)
+
+### INV-05
+
+**停止规则与预算** （⬜ todo · 规模 S）
+
+前作链到头、连续 N 篇干净、离开设备/方法谱系、只剩原始数据能回答；达到即停止并说明。
+
+验收标准：
+
+- 停止原因写入报告
+
+依赖：[INV-04](#inv-04)
+
+### INV-06
+
+**PI 对照流程（X5）** （⬜ todo · 规模 M）
+
+抽查 PI 本人且不含该学生的论文、其他学生的论文；阴性结果同样写入报告。
+
+验收标准：
+
+- 报告中有'个人还是组'的对照小节
+
+依赖：[INV-04](#inv-04)
+
+### UI-01
+
+**本地 Web 界面** （⬜ todo · 规模 L）
+
+FastAPI + 轻量前端：案例概览、needs、作者确认、候选勾选、finding 分诊（页面截图高亮）。只监听本机。
+
+验收标准：
+
+- 完整走完一个案例无需命令行
+
+依赖：[REV-04](#rev-04), [INV-04](#inv-04)
+
+### UI-02
+
+**比对视图** （⬜ todo · 规模 M）
+
+曲线叠加、图片闪烁/滑动/差分对比、表格并排。
+
+验收标准：
+
+- 任意两个指纹命中可并排查看
+
+依赖：[UI-01](#ui-01)
+
+## M-e 高级检测器
+
+**目标**：位图数字化、时间序列叠加、局部图片匹配、代码审查、物理对照
+
+| | ID | 任务 | 规模 | 依赖 | 标签 |
+|---|---|---|---|---|---|
+| ⬜ | [T1-01](#t1-01) | 位图曲线数字化 | L | EXT-06 | detector, extract |
+| ⬜ | [T1-02](#t1-02) | 时间序列叠加 | M | EXT-07, T1-01 | detector |
+| ⬜ | [T1-03](#t1-03) | 局部图片匹配 | L | FP-04 | detector |
+| ⬜ | [T1-04](#t1-04) | 代码仓库静态审查 | L | — | detector |
+| ⬜ | [T1-05](#t1-05) | 版本差异比对 | S | ACQ-05, LED-02 | detector |
+| ⬜ | [T2-01](#t2-01) | 外部独立数据物理对照框架 | L | T1-01 | detector |
+| ⬜ | [T2-02](#t2-02) | 重新拟合与敏感性分析 | M | T1-01 | detector |
+| ⬜ | [T2-03](#t2-03) | 光谱噪声指纹 | L | T1-01 | detector |
+
+### T1-01
+
+**位图曲线数字化** （⬜ todo · 规模 L）
+
+颜色掩模、形态学分离标记与连线、坐标框与图例遮挡处理、像素分辨率与误差；人工补点标 manual_estimate；不用正文数值做标定锚点。
+
+验收标准：
+
+- 合成位图上点误差 < 2%
+
+依赖：[EXT-06](#ext-06)
+
+### T1-02
+
+**时间序列叠加** （⬜ todo · 规模 M）
+
+时间与纵向平移搜索、折返时刻比较、高频残差相关，含错位与无关曲线对照。
+
+验收标准：
+
+- 合成的平移复制被检出
+
+依赖：[EXT-07](#ext-07), [T1-01](#t1-01)
+
+### T1-03
+
+**局部图片匹配** （⬜ todo · 规模 L）
+
+SIFT/ORB + RANSAC，仅在同设备/同主题小组内；子图拆分；排除文字、比例尺；输出配准图供人工判断。
+
+验收标准：
+
+- 合成裁剪/旋转复用被检出；示意图不报
+
+依赖：[FP-04](#fp-04)
+
+### T1-04
+
+**代码仓库静态审查** （⬜ todo · 规模 L）
+
+固定 commit；追踪数据划分、fit/transform、checkpoint 与阈值选择是否用到测试集；仓库不可访问记为 reproducibility。
+
+验收标准：
+
+- 合成仓库中的测试集泄漏被检出
+
+### T1-05
+
+**版本差异比对** （⬜ todo · 规模 S）
+
+预印本与正式版的数字、表格、图片差异；用于检验具体假设。
+
+验收标准：
+
+- 合成的改数被检出
+
+依赖：[ACQ-05](#acq-05), [LED-02](#led-02)
+
+### T2-01
+
+**外部独立数据物理对照框架** （⬜ todo · 规模 L）
+
+用户指定外部论文与条件，代入本文参数计算并比较；反例必须保留。
+
+验收标准：
+
+- 报告同时列出吻合与不吻合的对照
+
+依赖：[T1-01](#t1-01)
+
+### T2-02
+
+**重新拟合与敏感性分析** （⬜ todo · 规模 M）
+
+对发表的曲线重新拟合常见模型，比较参数；评估参数对核心结论的影响。
+
+验收标准：
+
+- 合成数据上参数恢复正确
+
+依赖：[T1-01](#t1-01)
+
+### T2-03
+
+**光谱噪声指纹** （⬜ todo · 规模 L）
+
+去趋势后的噪声相关；预先固定窗口与尺度，报告全部尝试，防止多重比较挑峰值。
+
+验收标准：
+
+- 独立噪声不报；复制噪声被检出
+
+依赖：[T1-01](#t1-01)
+
+## M-f 评估与发布
+
+**目标**：独立测试集评估，发布 v0.1.0
+
+| | ID | 任务 | 规模 | 依赖 | 标签 |
+|---|---|---|---|---|---|
+| ⬜ | [EVA-01](#eva-01) | 合成错误注入生成器 | L | LED-02 | eval |
+| ⬜ | [EVA-02](#eva-02) | 公开勘误/撤稿测试集 | M | ACQ-03 | eval, ethics |
+| ⬜ | [EVA-03](#eva-03) | 私有回归集 | M | INF-07 | eval, ethics |
+| ⬜ | [EVA-04](#eva-04) | 独立测试集评估 | L | ORC-03, EVA-01, EVA-02 | eval |
+| ⬜ | [EVA-05](#eva-05) | 检测器成本与收益统计 | S | ORC-02 | eval |
+| ⬜ | [DOC-01](#doc-01) | 英文文档与用户指南 | M | ORC-03 | docs |
+| ⬜ | [DOC-02](#doc-02) | 检测器目录自动生成 | S | DET-01 | docs, good-first-issue |
+| ⬜ | [REL-01](#rel-01) | 发布 v0.1.0 | S | EVA-04, DOC-01, INF-08 | infra |
+
+### EVA-01
+
+**合成错误注入生成器** （⬜ todo · 规模 L）
+
+在开放获取论文的表格/曲线上注入：汇总行错误、超界值、网格化、重复行、曲线复制、标签互换；生成带标注的测试集。
+
+验收标准：
+
+- 每种注入类型至少 20 个样本
+
+依赖：[LED-02](#led-02)
+
+### EVA-02
+
+**公开勘误/撤稿测试集** （⬜ todo · 规模 M）
+
+选取原因明确、已公开更正或撤稿的论文，列明许可与更正原文；只用于评估。
+
+验收标准：
+
+- 清单含 DOI、更正声明链接与预期发现
+
+依赖：[ACQ-03](#acq-03)
+
+### EVA-03
+
+**私有回归集** （⬜ todo · 规模 M）
+
+把五个手工核查案例整理为 expected.yaml（应复现的阳性、不应误报的阴性），存放在仓库外。
+
+验收标准：
+
+- 每个案例至少 3 条阳性、3 条阴性
+
+依赖：[INF-07](#inf-07)
+
+### EVA-04
+
+**独立测试集评估** （⬜ todo · 规模 L）
+
+未参与规则设计的论文；指标：抽取准确率、候选人工确认率、已知阴性误报率、每篇耗时与费用；不报告'造假检出率'。
+
+验收标准：
+
+- 评估报告发布在 docs/evaluation.md
+
+依赖：[ORC-03](#orc-03), [EVA-01](#eva-01), [EVA-02](#eva-02)
+
+### EVA-05
+
+**检测器成本与收益统计** （⬜ todo · 规模 S）
+
+从审计日志统计每个 detector 的耗时、候选数、人工确认率，用于调整 T0/T1/T2 分层。
+
+验收标准：
+
+- 自动生成统计表
+
+依赖：[ORC-02](#orc-02)
+
+### DOC-01
+
+**英文文档与用户指南** （⬜ todo · 规模 M）
+
+design.md 英文版；快速上手；两种运行模式指南（含在 Claude Code / Codex 中使用的步骤）；伦理须知。
+
+验收标准：
+
+- 新用户按指南完成一个公开示例
+
+依赖：[ORC-03](#orc-03)
+
+### DOC-02
+
+**检测器目录自动生成** （⬜ todo · 规模 S）
+
+从注册表与 docstring 生成 docs/detector_catalog.md。
+
+验收标准：
+
+- CI 检查目录与代码同步
+
+依赖：[DET-01](#det-01)
+
+### REL-01
+
+**发布 v0.1.0** （⬜ todo · 规模 S）
+
+PyPI 发布、GitHub Release、CHANGELOG。
+
+验收标准：
+
+- pip install paper-audit 可用
+
+依赖：[EVA-04](#eva-04), [DOC-01](#doc-01), [INF-08](#inf-08)

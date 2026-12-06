@@ -59,6 +59,8 @@ paperaudit case init my-case --seed 10.xxxx/example
 
 ## Roadmap
 
+Full task list with dependencies and acceptance criteria: [`docs/TASKS.md`](docs/TASKS.md) (generated from [`docs/tasks.yaml`](docs/tasks.yaml)).
+
 | Milestone | Scope |
 |---|---|
 | M-a | acquisition, extraction with quality gates, ledger |
