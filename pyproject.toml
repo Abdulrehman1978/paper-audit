@@ -9,7 +9,7 @@ description = "Evidence-first screening of scientific papers for data inconsiste
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-authors = [{ name = "Haoyang Huang" }]
+authors = [{ name = "xiaozehh" }]
 keywords = ["research integrity", "scientific papers", "PDF", "audit", "reproducibility"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
@@ -37,7 +37,7 @@ dev = ["pytest>=8", "ruff>=0.5"]
 paperaudit = "paperaudit.cli:main"
 
 [project.urls]
-Repository = "https://github.com/Haoyang-12138/paper-audit"
+Repository = "https://github.com/xiaozehh/paper-audit"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/paperaudit"]

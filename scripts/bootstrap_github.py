@@ -1,8 +1,10 @@
 """Create GitHub labels, milestones and issues from docs/tasks.yaml.
 
-Requires the GitHub CLI (`gh`) authenticated with access to the repository.
+Uses only the GitHub REST API through `gh api` (no GraphQL), so it works wherever
+`gh` is authenticated with access to the repository.
+
 Idempotent: existing labels, milestones and issues (matched by the "[ID]" title prefix)
-are left untouched. Issues for tasks with status "done" are created and closed.
+are left untouched. Issues for tasks with status "done" are created and then closed.
 
     python scripts/bootstrap_github.py --repo OWNER/paper-audit --dry-run
     python scripts/bootstrap_github.py --repo OWNER/paper-audit
@@ -14,16 +16,34 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 
 from tasklib import load, validate
 
 
-def gh(args: list[str], dry: bool, capture: bool = False) -> str:
-    if dry and not capture:
-        print("DRY  gh " + " ".join(args))
-        return ""
-    res = subprocess.run(["gh", *args], check=True, text=True, capture_output=True)
-    return res.stdout
+class GH:
+    def __init__(self, repo: str, dry: bool):
+        self.repo, self.dry = repo, dry
+
+    def _run(self, args: list[str]) -> str:
+        res = subprocess.run(["gh", "api", *args], text=True, capture_output=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"gh api {' '.join(args[:3])} failed: {res.stderr.strip()}")
+        return res.stdout
+
+    def list(self, path: str, jq: str) -> list[str]:
+        if self.dry:
+            return []
+        out = self._run([f"repos/{self.repo}/{path}", "--paginate", "--jq", jq])
+        return [line for line in out.splitlines() if line]
+
+    def post(self, path: str, fields: list[str], method: str = "POST") -> dict:
+        if self.dry:
+            print(f"DRY  {method} repos/{self.repo}/{path}  " + " ".join(fields[:4]) + " ...")
+            return {"number": 0}
+        out = self._run([f"repos/{self.repo}/{path}", "-X", method, *fields])
+        time.sleep(0.3)   # stay well under secondary rate limits
+        return json.loads(out) if out.strip() else {}
 
 
 def issue_body(t: dict, ms_title: str) -> str:
@@ -41,7 +61,7 @@ def main() -> int:
     ap.add_argument("--repo", required=True, help="OWNER/REPO")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    dry, repo = args.dry_run, args.repo
+    gh = GH(args.repo, args.dry_run)
 
     data = load()
     errors = validate(data)
@@ -49,44 +69,43 @@ def main() -> int:
         print("tasks.yaml is invalid:\n  " + "\n  ".join(errors), file=sys.stderr)
         return 1
 
-    if dry:
-        existing_labels, existing_ms, existing_issues = set(), {}, set()
-    else:
-        existing_labels = {x["name"] for x in json.loads(
-            gh(["label", "list", "-R", repo, "--limit", "500", "--json", "name"], dry, True))}
-        existing_ms = {m["title"]: m["number"] for m in json.loads(
-            gh(["api", f"repos/{repo}/milestones?state=all&per_page=100"], dry, True))}
-        existing_issues = {i["title"].split("]")[0] + "]" for i in json.loads(
-            gh(["issue", "list", "-R", repo, "--state", "all", "--limit", "1000",
-                "--json", "title"], dry, True)) if i["title"].startswith("[")}
-
+    existing_labels = set(gh.list("labels?per_page=100", ".[].name"))
     for lb in data["labels"]:
         if lb["name"] not in existing_labels:
-            gh(["label", "create", lb["name"], "-R", repo, "--color", lb["color"],
-                "--description", lb["description"]], dry)
+            gh.post("labels", ["-f", f"name={lb['name']}", "-f", f"color={lb['color']}",
+                               "-f", f"description={lb['description']}"])
+
+    ms_number: dict[str, int] = {}
+    for line in gh.list("milestones?state=all&per_page=100", '.[] | "\\(.number)\\t\\(.title)"'):
+        num, title = line.split("\t", 1)
+        ms_number[title] = int(num)
+    for m in data["milestones"]:
+        if m["title"] not in ms_number:
+            res = gh.post("milestones", ["-f", f"title={m['title']}",
+                                         "-f", f"description={m['goal']}"])
+            ms_number[m["title"]] = res.get("number", 0)
+
+    existing = {t.split("]")[0] + "]" for t in gh.list(
+        "issues?state=all&per_page=100",
+        '.[] | select(.pull_request == null) | .title') if t.startswith("[")}
 
     ms_title = {m["id"]: m["title"] for m in data["milestones"]}
-    for m in data["milestones"]:
-        if m["title"] not in existing_ms:
-            gh(["api", f"repos/{repo}/milestones", "-f", f"title={m['title']}",
-                "-f", f"description={m['goal']}"], dry)
-
     created = 0
     for t in data["tasks"]:
         prefix = f"[{t['id']}]"
-        if prefix in existing_issues:
+        if prefix in existing:
             continue
-        cmd = ["issue", "create", "-R", repo, "--title", f"{prefix} {t['title']}",
-               "--body", issue_body(t, ms_title[t["milestone"]]),
-               "--milestone", ms_title[t["milestone"]]]
+        fields = ["-f", f"title={prefix} {t['title']}",
+                  "-f", f"body={issue_body(t, ms_title[t['milestone']])}",
+                  "-F", f"milestone={ms_number[ms_title[t['milestone']]]}"]
         for lb in t["labels"]:
-            cmd += ["--label", lb]
-        out = gh(cmd, dry)
+            fields += ["-f", f"labels[]={lb}"]
+        res = gh.post("issues", fields)
         created += 1
-        if t["status"] == "done" and not dry:
-            url = out.strip().splitlines()[-1]
-            gh(["issue", "close", url, "-R", repo, "--reason", "completed"], dry)
-    print(f"{'would create' if dry else 'created'} {created} issues")
+        if t["status"] == "done" and not args.dry_run:
+            gh.post(f"issues/{res['number']}", ["-f", "state=closed",
+                                                "-f", "state_reason=completed"], method="PATCH")
+    print(f"{'would create' if args.dry_run else 'created'} {created} issues")
     return 0
 
 
