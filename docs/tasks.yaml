@@ -159,9 +159,9 @@ tasks:
     milestone: M-a
     size: M
     labels: [acquire]
-    status: todo
+    status: done
     deps: []
-    desc: "按 DOI 获取题录、作者、参考文献、被引；本地缓存（按请求哈希）；限速；polite pool（mailto）；错误与重试。"
+    desc: "按 DOI 获取题录、作者、参考文献、被引；本地缓存（按请求哈希）；限速；polite pool（mailto）；错误与重试。OpenAlex 需要免费 API key（OPENALEX_API_KEY），缺失时记为 not_run。"
     accept:
       - "离线回放测试通过（见 ACQ-08）"
       - "缓存命中时不发请求"
@@ -237,7 +237,7 @@ tasks:
     milestone: M-a
     size: S
     labels: [acquire, infra]
-    status: todo
+    status: done
     deps: []
     desc: "测试中不访问网络：录制 HTTP 响应为 fixtures 并回放。"
     accept:
