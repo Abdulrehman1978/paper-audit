@@ -26,6 +26,9 @@ def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: 
     ("text", x, y_top, text)              draw a string (baseline at y_top)
     ("text2", x, y_top, text)             draw the same string twice (duplicate text layer)
     ("image", x, y_top, w, h, rgb)        draw a solid-colour image (same rgb → same XObject)
+    ("textb", x, y_top, text)             draw a string in bold
+    ("rect", x, y_top, w, h)              stroke a rectangle
+    ("line", x0, y0_top, x1, y1_top)      draw a line
     """
     from PIL import Image
     from reportlab.lib.utils import ImageReader
@@ -41,6 +44,17 @@ def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: 
                 _, x, y, text = op
                 for _ in range(2 if kind == "text2" else 1):
                     c.drawString(x, A4[1] - y, text)
+            elif kind == "textb":
+                _, x, y, text = op
+                c.setFont("Helvetica-Bold", font_size)
+                c.drawString(x, A4[1] - y, text)
+                c.setFont("Helvetica", font_size)
+            elif kind == "rect":
+                _, x, y, w, h = op
+                c.rect(x, A4[1] - y - h, w, h)
+            elif kind == "line":
+                _, x0, y0, x1, y1 = op
+                c.line(x0, A4[1] - y0, x1, A4[1] - y1)
             elif kind == "image":
                 _, x, y, w, h, rgb = op
                 if rgb not in images:
@@ -62,3 +76,12 @@ def two_column_page(n_lines: int = 12, top: float = 120, leading: float = 14,
         ops.append(("text", 56, y, f"{left} column line {i} with some words here"))
         ops.append(("text", 310, y, f"{right} column line {i} more words to fill it"))
     return ops
+
+
+PROSE = ("The synthetic measurement was repeated under identical conditions and the results "
+         "were averaged")
+
+
+def prose_lines(top: float, n: int, x: float = 56, leading: float = 14,
+                text: str = PROSE) -> list[tuple[Any, ...]]:
+    return [("text", x, top + i * leading, text) for i in range(n)]

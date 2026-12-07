@@ -89,6 +89,15 @@ class ImageObject:
     name: str | None = None
 
 
+@dataclass(frozen=True)
+class Graphic:
+    """A vector or raster drawing object: kind is 'line', 'rect', 'curve' or 'image'."""
+
+    kind: str
+    page: int
+    bbox: BBox
+
+
 @dataclass
 class TextQuality:
     """Signals that the text layer may be unreliable (see design.md §4 M2 gates)."""
@@ -208,6 +217,16 @@ class PdfDocument:
                 stream_sha256=hashlib.sha256(raw).hexdigest() if raw else None,
                 name=im.get("name"),
             ))
+        return out
+
+    def graphics(self, page: int) -> list[Graphic]:
+        p = self._page(page)
+        out = []
+        for kind, objs in (("line", p.lines), ("rect", p.rects), ("curve", p.curves),
+                           ("image", p.images)):
+            for o in objs:
+                out.append(Graphic(kind=kind, page=page, bbox=(
+                    float(o["x0"]), float(o["top"]), float(o["x1"]), float(o["bottom"]))))
         return out
 
     def text(self, page: int) -> str:

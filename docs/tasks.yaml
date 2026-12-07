@@ -305,7 +305,7 @@ tasks:
     milestone: M-a
     size: S
     labels: [extract]
-    status: todo
+    status: done
     deps: [EXT-02]
     desc: "识别 Fig./Table/Eq. 编号与子图字母，关联图注文本和页面区域。"
     accept:
