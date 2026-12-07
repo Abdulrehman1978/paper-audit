@@ -23,6 +23,8 @@ from typing import Any, Self
 
 BBox = tuple[float, float, float, float]
 
+WORD_GAP_RATIO = 0.15     # gap between characters, as a fraction of font size, that splits words
+
 # Control characters that legitimately appear in extracted text.
 _ALLOWED_CONTROL = {"\n", "\t", "\r"}
 
@@ -44,6 +46,11 @@ def sha256_file(path: str | Path, chunk: int = 1 << 20) -> str:
         while block := f.read(chunk):
             h.update(block)
     return h.hexdigest()
+
+
+def _on_page(bbox: BBox, width: float, height: float, tol: float = 1.0) -> bool:
+    x0, top, x1, bottom = bbox
+    return x1 > -tol and x0 < width + tol and bottom > -tol and top < height + tol
 
 
 def render_name(page: int, dpi: int) -> str:
@@ -144,6 +151,8 @@ class PdfDocument:
         self.sha256 = sha256_file(self.path)
         self._pdf = pdfplumber.open(str(self.path))
         self.n_pages: int = len(self._pdf.pages)
+        # words lying entirely outside the visible page (hidden text), per page; filled by words()
+        self.offpage_words: dict[int, int] = {}
 
     def __enter__(self) -> Self:
         return self
@@ -176,15 +185,20 @@ class PdfDocument:
         p = self._page(page)
         if dedupe:
             p = p.dedupe_chars(tolerance=1)
+        # Word gaps relative to font size: tightly set PDFs without space characters would
+        # otherwise merge whole lines into one "word" with the default 3 pt tolerance.
         raw = p.extract_words(extra_attrs=["fontname", "size"], keep_blank_chars=False,
-                              use_text_flow=False)
-        return [
+                              use_text_flow=False, x_tolerance_ratio=WORD_GAP_RATIO)
+        words = [
             Word(text=w["text"], page=page,
                  bbox=(float(w["x0"]), float(w["top"]), float(w["x1"]), float(w["bottom"])),
                  font=w.get("fontname"), size=float(w["size"]) if "size" in w else None,
                  upright=bool(w.get("upright", True)))
             for w in raw
         ]
+        visible = [w for w in words if _on_page(w.bbox, float(p.width), float(p.height))]
+        self.offpage_words[page] = len(words) - len(visible)
+        return visible
 
     def chars(self, page: int) -> list[Char]:
         p = self._page(page)

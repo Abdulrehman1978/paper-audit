@@ -27,6 +27,15 @@
   kept outside the repository (`PAPERAUDIT_GOLD`); headline metric `confident_wrong` (a different
   number reported with status ok), plus correct/uncertain/missing numbers, text cells, detection
   and shape agreement.
+- Extraction fixes driven by the private gold set (each with a synthetic regression test):
+  sub/superscripts attached to their line; rules (lines, thin rects, flat curves) mark the header
+  end and table body; full-width tables whose cells leave the gutter empty; caption continuation
+  found by geometry; script-aware cells (asymmetric uncertainties ignored with a note); split
+  signs and letter-spaced decimal points joined; vertically merged text cells shared; group labels
+  filled down (never value cells); duplicate captions resolved by caption-likeness; words outside
+  the visible page ignored with a note; word gaps relative to font size.
+- Safety gates: a header with more cells than detected columns, or many fragment rows, marks all
+  values of the table `extraction_uncertain`.
 - `acquire.http`: stdlib HTTP client with on-disk cache doubling as record/replay store
   (online/offline/refresh), secrets stripped from cache keys and files, retries with Retry-After.
 - `acquire.metadata`: Crossref and OpenAlex clients, DOI/ORCID normalisation, defensive parsing,

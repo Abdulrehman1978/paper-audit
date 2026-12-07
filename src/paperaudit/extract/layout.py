@@ -106,7 +106,60 @@ def group_lines(words: list[Word]) -> list[Line]:
                 last.append(w)
                 continue
         lines.append([w])
-    return [Line(sorted(ws, key=lambda w: w.bbox[0])) for ws in lines]
+    return [Line(sorted(ws, key=lambda w: w.bbox[0])) for ws in _attach_scripts(lines)]
+
+
+SCRIPT_SIZE_RATIO = 0.85     # a sub/superscript is at most this fraction of its base line's size
+SCRIPT_CENTRE_RATIO = 0.6    # ... and its centre lies within this fraction of the base line height
+
+
+def _median_size(ws: list[Word]) -> float:
+    sizes = sorted(w.size for w in ws if w.size)
+    return sizes[len(sizes) // 2] if sizes else 0.0
+
+
+def _attach_scripts(lines: list[list[Word]]) -> list[list[Word]]:
+    """Merge lines made only of sub/superscripts into the line they belong to.
+
+    Sub- and superscripts sit about a third of a line above or below the baseline, so grouping by
+    vertical position puts them on lines of their own ("a" / "0" for a₀, "TiO" / "2" for TiO₂).
+    In tables that shifts every following row. A line is attached to the nearest neighbouring line
+    whose font is clearly larger and whose vertical centre is close. Size is compared with the
+    neighbour, not with the page, because whole tables are often set in a smaller font.
+    """
+    if len(lines) < 2:
+        return lines
+
+    def span(ws: list[Word]) -> tuple[float, float]:
+        return min(w.bbox[1] for w in ws), max(w.bbox[3] for w in ws)
+
+    merged = True
+    while merged:
+        merged = False
+        for i, small in enumerate(lines):
+            s_size = max((w.size or 0.0) for w in small)
+            if s_size <= 0:
+                continue
+            s_top, s_bottom = span(small)
+            s_centre = (s_top + s_bottom) / 2
+            best, best_d = None, float("inf")
+            for j in (i - 1, i + 1):
+                if not 0 <= j < len(lines):
+                    continue
+                base = lines[j]
+                b_size = _median_size(base)
+                b_top, b_bottom = span(base)
+                height = b_bottom - b_top
+                d = abs(s_centre - (b_top + b_bottom) / 2)
+                if s_size <= SCRIPT_SIZE_RATIO * b_size and d <= SCRIPT_CENTRE_RATIO * height \
+                        and d < best_d:
+                    best, best_d = j, d
+            if best is not None:
+                lines[best] = lines[best] + small
+                del lines[i]
+                merged = True
+                break
+    return lines
 
 
 def _split_by_gutter(line: Line, gutter: tuple[float, float]) -> list[Line]:
@@ -305,6 +358,11 @@ def analyze_document(doc: PdfDocument) -> DocumentLayout:
     pages = [analyze_page(words_by_page[p], sizes[p][0], sizes[p][1], p,
                           chars=chars_by_page[p], running_keys=running_keys)
              for p in range(1, doc.n_pages + 1)]
+    for pl in pages:
+        hidden = doc.offpage_words.get(pl.page, 0)
+        if hidden:
+            pl.notes.append(f"{hidden} words lie outside the visible page area and were ignored "
+                            "(hidden text; worth a look)")
     images = [o for p in range(1, doc.n_pages + 1) for o in doc.image_objects(p)]
     return DocumentLayout(pages=pages, running_keys=running_keys,
                           repeated_images=repeated_images(images, doc.n_pages))

@@ -31,6 +31,8 @@ def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: 
     ("rect", x, y_top, w, h)              stroke a rectangle
     ("line", x0, y0_top, x1, y1_top)      draw a line
     ("pil", x, y_top, w, h, key)          draw pil_images[key]
+    ("texts", x, y_top, text, size)       draw a string at another font size
+    ("hcurve", x0, y_top, x1)             a flat Bezier curve (some PDFs draw table rules this way)
     """
     from PIL import Image
     from reportlab.lib.utils import ImageReader
@@ -51,6 +53,15 @@ def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: 
                 c.setFont("Helvetica-Bold", font_size)
                 c.drawString(x, A4[1] - y, text)
                 c.setFont("Helvetica", font_size)
+            elif kind == "texts":
+                _, x, y, text, size = op
+                c.setFont("Helvetica", size)
+                c.drawString(x, A4[1] - y, text)
+                c.setFont("Helvetica", font_size)
+            elif kind == "hcurve":
+                _, x0, y, x1 = op
+                yy = A4[1] - y
+                c.bezier(x0, yy, (2 * x0 + x1) / 3, yy, (x0 + 2 * x1) / 3, yy, x1, yy)
             elif kind == "rect":
                 _, x, y, w, h = op
                 c.rect(x, A4[1] - y - h, w, h)

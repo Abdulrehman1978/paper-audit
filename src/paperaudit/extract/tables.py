@@ -28,11 +28,12 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
+from itertools import pairwise
 
 from .captions import Located
 from .layout import DocumentLayout, Line, group_lines
 from .numparse import find_numbers, parse_number
-from .pdf import BBox, Word
+from .pdf import BBox, Graphic, PdfDocument, Word
 
 _EMPTY = {"", "-", "—", "–", "/", "n/a", "N/A", "NA", "–/–", "×", "x"}
 _NUMERIC_TOKEN = re.compile(r"\d")
@@ -83,12 +84,27 @@ class Table:
         return len(self.columns)
 
 
+_SPACED_POINT = re.compile(r"^([-\u2212]?\d+)\s+\.\s+(\d+)$")
 _SPLIT_SIGN = re.compile(r"^([-\u2212\u2013+])\s+(?=[\d.])")
 
 
+SCRIPT_RATIO = 0.85
+
+
+def _split_scripts(words: list[Word]) -> tuple[list[Word], list[Word]]:
+    """Separate base-size words from sub/superscripts (smaller font) inside one cell."""
+    sizes = [w.size for w in words if w.size]
+    if not sizes:
+        return words, []
+    big = max(sizes)
+    main = [w for w in words if not w.size or w.size > SCRIPT_RATIO * big]
+    return main, [w for w in words if w not in main]
+
+
 def _join_sign(raw: str) -> str:
-    """'- 0.30' → '-0.30': a sign glyph extracted as its own word (common with math fonts)."""
-    return _SPLIT_SIGN.sub(r"\1", raw.strip())
+    """'- 0.30' → '-0.30': a sign glyph extracted as its own word (common with math fonts).
+    '0 . 15' → '0.15': a letter-spaced font split around the decimal point."""
+    return _SPACED_POINT.sub(r"\1.\2", _SPLIT_SIGN.sub(r"\1", raw.strip()))
 
 
 def _is_number_token(text: str) -> bool:
@@ -101,7 +117,7 @@ def _is_data_row(line: Line, gap: float) -> bool:
     cells = _phrases(line, gap)
     if len(cells) < 2:
         return False
-    rest = [_join_sign(" ".join(w.text for w in c)) for c in cells[1:]]
+    rest = [_join_sign(" ".join(w.text for w in _split_scripts(c)[0])) for c in cells[1:]]
     return sum(_is_number_token(t) for t in rest) >= 0.5 * len(rest)
 
 
@@ -167,10 +183,21 @@ def _make_cell(row: int, col: int, words: list[Word], uncertain: bool) -> Cell:
     if raw.strip() in _EMPTY:
         cell.status = "empty"
         return cell
-    joined = _join_sign(raw)
-    if joined != raw.strip():
+    main, scripts = _split_scripts(words)
+    if scripts and main:
+        main_raw = _join_sign(" ".join(w.text for w in main))
+        if parse_number(main_raw).status == "ok" and all(
+                find_numbers(w.text) for w in scripts):
+            cell.notes.append("sub/superscript values (asymmetric uncertainty?) ignored: "
+                              + " ".join(w.text for w in scripts))
+            raw = main_raw
+    signed = _SPLIT_SIGN.sub(r"\1", raw.strip())
+    if signed != raw.strip():
         cell.notes.append("sign glyph separated from digits; joined")
-        raw = joined
+    joined = _join_sign(raw)
+    if _SPACED_POINT.sub(r"\1.\2", signed) != signed:
+        cell.notes.append("spaces around decimal point removed (letter-spaced font)")
+    raw = joined
     nums = find_numbers(raw)
     if len(nums) > 1 and parse_number(raw).status != "ok":
         cell.status = "extraction_uncertain"
@@ -187,13 +214,46 @@ def _make_cell(row: int, col: int, words: list[Word], uncertain: bool) -> Cell:
     return cell
 
 
+def _rule_header_end(rows: list[Line], rules: list[float]) -> int | None:
+    """Index of the first body row, taken from the first horizontal rule that separates rows.
+
+    Typeset tables put a rule under the header. If such a rule lies between two rows (not above
+    the first row), every row below it is body, whatever its content.
+    """
+    if len(rows) < 2:
+        return None
+    first_top = rows[0].bbox[1]
+    for y in sorted(rules):
+        if y <= first_top:
+            continue
+        below = [i for i, r in enumerate(rows) if r.bbox[1] >= y - 1]
+        if below and below[0] > 0:
+            return below[0]
+        break
+    return None
+
+
 def build_table(words: list[Word], table_id: str, caption: str, page: int,
-                min_gap: float | None = None) -> Table:
+                min_gap: float | None = None, rules: list[float] | None = None) -> Table:
     rows = group_lines(words)
     sizes = [w.size for w in words if w.size]
     size = sorted(sizes)[len(sizes) // 2] if sizes else 10.0
     gap = min_gap if min_gap is not None else 0.6 * size
     data_idx = [i for i, r in enumerate(rows) if _is_data_row(r, gap)]
+    body_start = _rule_header_end(rows, rules or [])
+    if body_start is not None:
+        # A rule marks the end of the header; the body runs to the last rule below it (rows
+        # under that rule are footnotes) or to the last data row.
+        below = [y for y in (rules or []) if y > rows[body_start].bbox[1]]
+        if below:
+            end = max(i for i, r in enumerate(rows) if r.bbox[1] < max(below))
+        else:
+            end = data_idx[-1] if data_idx else len(rows) - 1
+        candidate = list(range(body_start, end + 1))
+        has_number = any(_is_number_token(_join_sign(" ".join(w.text for w in ph)))
+                         for i in candidate for ph in _phrases(rows[i], gap)[1:])
+        if candidate and has_number:
+            data_idx = candidate
     if not data_idx:
         return Table(id=table_id, pages=[page], caption=caption, columns=[], header_rows=[],
                      rows=[], status="not_tabular",
@@ -240,6 +300,33 @@ def build_table(words: list[Word], table_id: str, caption: str, page: int,
         table.rows.append(TableRow(index=idx, key=key, cells=cells, page=page))
         patterns[tuple(i for i, b in enumerate(buckets) if b)] += 1
 
+    _merge_vertical_text(table)
+    _fill_group_labels(table)
+
+    # Safety gate: a header with more cells than detected columns means columns were merged.
+    # Values may sit under the wrong header, so none of them may be used with confidence.
+    header_cells = max((sum(1 for ph in _phrases(r, gap)
+                            if any(ch.isalnum() for w in ph for ch in w.text))
+                        for r in rows[:first]), default=0)
+    reasons = []
+    if header_cells > n:
+        reasons.append(f"header has {header_cells} cells but {n} columns were detected")
+    # Safety gate: many fragment rows (few filled cells while most rows are full) mean values
+    # are printed offset from their rows, so row assignment cannot be trusted.
+    filled = [sum(1 for cell in row.cells if cell.raw) for row in table.rows]
+    if filled:
+        typical = sorted(filled)[len(filled) // 2]
+        fragments = sum(1 for k in filled if k < 0.5 * typical)
+        if typical >= 3 and fragments > 0.2 * len(filled):
+            reasons.append(f"{fragments} of {len(filled)} rows are fragments")
+    if reasons:
+        table.notes.append("; ".join(reasons) + "; structure unreliable, all values marked uncertain")
+        for row in table.rows:
+            for cell in row.cells:
+                if cell.status in ("ok", "text"):
+                    cell.status = "extraction_uncertain"
+                    cell.notes.append("table structure unreliable")
+
     common = patterns.most_common(1)[0][0] if patterns else ()
     odd = [row.key for row in table.rows
            if tuple(i for i, c in enumerate(row.cells) if c.raw) != common]
@@ -250,6 +337,56 @@ def build_table(words: list[Word], table_id: str, caption: str, page: int,
     if len(set(keys)) != len(keys):
         table.notes.append("duplicate row keys; use row indices to address cells")
     return table
+
+
+def _merge_vertical_text(table: Table) -> None:
+    """A row holding only text cells that are empty in both neighbouring rows is a cell merged
+    vertically across those rows ("300/300" centred between two rows). Copy it into both and drop
+    the row. Numeric fragments are left alone: they are usually values printed offset from their
+    row, and guessing their row would create confident errors (the fragment gate handles them).
+    """
+    i = 1
+    while i < len(table.rows) - 1:
+        row, prev, nxt = table.rows[i], table.rows[i - 1], table.rows[i + 1]
+        filled = [c for c in row.cells if c.raw]
+        if filled and all(c.value is None for c in filled) and len(filled) < table.n_cols / 2 \
+                and all(not prev.cells[c.col].raw and not nxt.cells[c.col].raw for c in filled):
+            for c in filled:
+                for target in (prev, nxt):
+                    cell = target.cells[c.col]
+                    cell.raw, cell.status, cell.bbox = c.raw, c.status, c.bbox
+                    cell.notes.append("vertically merged cell shared with the neighbouring row")
+            del table.rows[i]
+            continue
+        i += 1
+    for k, row in enumerate(table.rows):
+        row.index = k
+        for c in row.cells:
+            c.row = k
+
+
+def _fill_group_labels(table: Table) -> None:
+    """Label columns (left of the first numeric column) printed once per group of rows are
+    filled downwards. Value columns are never filled: an empty value cell may mean missing data.
+    """
+    n = len(table.rows)
+    value_cols = [c for c in range(table.n_cols)
+                  if sum(r.cells[c].value is not None for r in table.rows) >= 0.8 * n]
+    if not value_cols:
+        return
+    label_cols = range(min(value_cols))
+    for prev, row in pairwise(table.rows):
+        if not any(c.value is not None for c in row.cells):
+            continue
+        for c in label_cols:
+            cell, above = row.cells[c], prev.cells[c]
+            if cell.raw or not above.raw:
+                break
+            cell.raw, cell.value, cell.decimals = above.raw, above.value, above.decimals
+            cell.status = above.status
+            cell.notes.append("group label filled down from the row above")
+        if row.cells[0].raw and row.key.startswith("row"):
+            row.key = row.cells[0].raw
 
 
 def _words_in(region: BBox, words: list[Word], exclude: BBox | None) -> list[Word]:
@@ -265,8 +402,27 @@ def _words_in(region: BBox, words: list[Word], exclude: BBox | None) -> list[Wor
     return out
 
 
-def extract_tables(layout: DocumentLayout, located: list[Located]) -> list[Table]:
-    """Build every located table; continued parts are appended to the preceding table."""
+def _rules_in(region: BBox, graphics: list[Graphic]) -> list[float]:
+    x0, top, x1, bottom = region
+    width = x1 - x0
+    out: list[float] = []
+    for g in graphics:
+        gx0, gt, gx1, gb = g.bbox
+        # rules are drawn as lines, thin rectangles or flat curves, sometimes in segments
+        if g.kind != "image" and gb - gt < 2.0 and gx1 - gx0 > 0.15 * width \
+                and top - 3 <= gt <= bottom + 3:
+            y = (gt + gb) / 2
+            if not any(abs(y - o) < 1.5 for o in out):
+                out.append(y)
+    return sorted(out)
+
+
+def extract_tables(layout: DocumentLayout, located: list[Located],
+                   doc: PdfDocument | None = None) -> list[Table]:
+    """Build every located table; continued parts are appended to the preceding table.
+
+    Pass ``doc`` to use horizontal rules for header detection.
+    """
     tables: list[Table] = []
     by_label: dict[str, Table] = {}
     for loc in located:
@@ -280,8 +436,9 @@ def extract_tables(layout: DocumentLayout, located: list[Located]) -> list[Table
             continue
         page = layout.page(loc.page)
         words = [w for ln in page.lines for w in ln.words]
+        rules = _rules_in(loc.region, doc.graphics(loc.page)) if doc is not None else None
         part = build_table(_words_in(loc.region, words, loc.caption_bbox), tid, loc.caption,
-                           loc.page)
+                           loc.page, rules=rules)
         prev = by_label.get(tid)
         if loc.continued and prev is not None and prev.status == "ok" and part.status == "ok":
             _append_continuation(prev, part)
