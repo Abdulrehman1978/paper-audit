@@ -1,0 +1,23 @@
+# Network tests against public APIs (Crossref; OpenAlex when a key is configured).
+# Not part of PR CI: external services can be slow or down, and that must not block merges.
+name: Live API tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"   # weekly, Monday 06:17 UTC
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,pdf]"
+      - run: pytest -q -m live
+        env:
+          PAPERAUDIT_LIVE: "1"
+          PAPERAUDIT_MAILTO: ${{ secrets.PAPERAUDIT_MAILTO }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}

@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 10 · 🟡 部分完成 5 · ⬜ 未开始 88
+共 103 项：✅ 已完成 12 · 🟡 部分完成 5 · ⬜ 未开始 86
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -12,7 +12,7 @@
 | 里程碑 | 目标 | 任务数 | 已完成 |
 |---|---|---:|---:|
 | M0 基础设施 | 仓库、CI、协作规范、私有回归测试框架就绪 | 9 | 7 |
-| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 2 |
+| M-a 获取与抽取 | 能把一篇论文可靠地变成带锚点的账本数据；抽取准确率有基准 | 21 | 4 |
 | M-b 单篇深审 | 对一篇论文端到端跑出 findings 与报告（api 与 agent-hosted 两种模式） | 34 | 1 |
 | M-c 溯源与跨文档 | 单跳溯源 + 手动指定论文集的跨文档指纹比对 + P 维度判定 | 15 | 0 |
 | M-d 扩展调查与界面 | 人工把关的作者/课题组扩展；本地 Web 界面 | 8 | 0 |
@@ -21,7 +21,7 @@
 
 ## 关键路径（按规模加权的最长依赖链，未完成部分）
 
-`ACQ-01` → `INV-01` → `INV-02` → `INV-03` → `INV-04` → `UI-01` → `UI-02`
+`EXT-01` → `EXT-02` → `EXT-06` → `EXT-07` → `LED-02` → `ORC-01` → `ORC-03` → `EVA-04` → `REL-01`
 
 ## M0 基础设施
 
@@ -145,14 +145,14 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 
 | | ID | 任务 | 规模 | 依赖 | 标签 |
 |---|---|---|---|---|---|
-| ⬜ | [ACQ-01](#acq-01) | 元数据客户端：Crossref 与 OpenAlex | M | — | acquire |
+| ✅ | [ACQ-01](#acq-01) | 元数据客户端：Crossref 与 OpenAlex | M | — | acquire |
 | ⬜ | [ACQ-02](#acq-02) | 开放获取全文解析链 | M | ACQ-01 | acquire |
 | ⬜ | [ACQ-03](#acq-03) | 出版状态：更正、撤稿、关注声明 | S | ACQ-01 | acquire |
 | ⬜ | [ACQ-04](#acq-04) | PubPeer 查询（先调研接口与条款） | S | — | acquire, ethics |
 | ⬜ | [ACQ-05](#acq-05) | 版本关系与身份校验 | M | ACQ-01, EXT-01 | acquire |
 | ⬜ | [ACQ-06](#acq-06) | needs.md 生成与 inbox 匹配 | S | ACQ-02, ACQ-05 | acquire, ui |
 | ⬜ | [ACQ-07](#acq-07) | DOI 校验器 | S | ACQ-01 | acquire, ethics, good-first-issue |
-| ⬜ | [ACQ-08](#acq-08) | 网络请求的离线录制回放 | S | — | acquire, infra |
+| ✅ | [ACQ-08](#acq-08) | 网络请求的离线录制回放 | S | — | acquire, infra |
 | ✅ | [EXT-01](#ext-01) | PDF 加载与页面渲染 | S | — | extract |
 | ✅ | [EXT-02](#ext-02) | 版面分析：分栏、串行、重复文本层 | M | EXT-01 | extract |
 | ⬜ | [EXT-03](#ext-03) | 表格检测与行列恢复 | L | EXT-01, EXT-02 | extract |
@@ -169,9 +169,9 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 
 ### ACQ-01
 
-**元数据客户端：Crossref 与 OpenAlex** （⬜ todo · 规模 M）
+**元数据客户端：Crossref 与 OpenAlex** （✅ done · 规模 M）
 
-按 DOI 获取题录、作者、参考文献、被引；本地缓存（按请求哈希）；限速；polite pool（mailto）；错误与重试。
+按 DOI 获取题录、作者、参考文献、被引；本地缓存（按请求哈希）；限速；polite pool（mailto）；错误与重试。OpenAlex 需要免费 API key（OPENALEX_API_KEY），缺失时记为 not_run。
 
 验收标准：
 
@@ -250,7 +250,7 @@ Crossref 的 update-to/updated-by 关系与 Retraction Watch 数据；输出到 
 
 ### ACQ-08
 
-**网络请求的离线录制回放** （⬜ todo · 规模 S）
+**网络请求的离线录制回放** （✅ done · 规模 S）
 
 测试中不访问网络：录制 HTTP 响应为 fixtures 并回放。
 

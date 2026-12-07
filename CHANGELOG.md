@@ -11,6 +11,11 @@
   SECURITY.md, CODE_OF_CONDUCT.md, AGENTS.md / CLAUDE.md for coding agents.
 - Private regression harness (`PAPERAUDIT_PRIVATE_FIXTURES`, `docs/private_fixtures.md`).
 - mypy in CI and pre-commit; release workflow with PyPI trusted publishing.
+- `acquire.http`: stdlib HTTP client with on-disk cache doubling as record/replay store
+  (online/offline/refresh), secrets stripped from cache keys and files, retries with Retry-After.
+- `acquire.metadata`: Crossref and OpenAlex clients, DOI/ORCID normalisation, defensive parsing,
+  conservative merge that attaches OpenAlex author ids only when the person agrees.
+- Tests run offline by default; `live` tests run in a separate weekly/manual workflow.
 - `extract.pdf`: PDF loading (pdfplumber), word boxes in top-left point coordinates with 1-based
   pages, deterministic page rendering (pypdfium2, `p0001@144dpi.png`), text-layer quality checks.
 - `extract.layout`: two-column detection with gap-aware gutter search, column-by-column reading
