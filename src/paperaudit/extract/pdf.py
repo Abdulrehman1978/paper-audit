@@ -69,6 +69,26 @@ class Word:
     upright: bool = True
 
 
+@dataclass(frozen=True)
+class Char:
+    text: str
+    page: int
+    bbox: BBox
+    font: str | None = None
+    size: float = 0.0
+    upright: bool = True
+
+
+@dataclass(frozen=True)
+class ImageObject:
+    page: int
+    bbox: BBox
+    src_width: int | None
+    src_height: int | None
+    stream_sha256: str | None
+    name: str | None = None
+
+
 @dataclass
 class TextQuality:
     """Signals that the text layer may be unreliable (see design.md §4 M2 gates)."""
@@ -138,9 +158,15 @@ class PdfDocument:
         p = self._page(page)
         return (float(p.width), float(p.height))
 
-    def words(self, page: int) -> list[Word]:
-        """Words with bounding boxes in reading order as stored in the PDF (no column repair)."""
+    def words(self, page: int, dedupe: bool = False) -> list[Word]:
+        """Words with bounding boxes in reading order as stored in the PDF (no column repair).
+
+        ``dedupe=True`` drops glyphs drawn twice at the same position before words are built;
+        otherwise a duplicate text layer yields words like ``vvaalluuee``.
+        """
         p = self._page(page)
+        if dedupe:
+            p = p.dedupe_chars(tolerance=1)
         raw = p.extract_words(extra_attrs=["fontname", "size"], keep_blank_chars=False,
                               use_text_flow=False)
         return [
@@ -150,6 +176,39 @@ class PdfDocument:
                  upright=bool(w.get("upright", True)))
             for w in raw
         ]
+
+    def chars(self, page: int) -> list[Char]:
+        p = self._page(page)
+        return [
+            Char(text=c["text"], page=page,
+                 bbox=(float(c["x0"]), float(c["top"]), float(c["x1"]), float(c["bottom"])),
+                 font=c.get("fontname"), size=float(c.get("size", 0.0)),
+                 upright=bool(c.get("upright", True)))
+            for c in p.chars
+        ]
+
+    def image_objects(self, page: int) -> list[ImageObject]:
+        """Image placements on a page; ``stream_sha256`` hashes the raw (encoded) stream bytes."""
+        from pdfminer.psexceptions import PSException
+
+        p = self._page(page)
+        out = []
+        for im in p.images:
+            stream = im.get("stream")
+            try:
+                raw = stream.get_rawdata() if stream is not None else None
+            except (PSException, ValueError, TypeError, OSError):
+                raw = None  # a malformed stream must not abort extraction
+            src = im.get("srcsize") or (None, None)
+            out.append(ImageObject(
+                page=page,
+                bbox=(float(im["x0"]), float(im["top"]), float(im["x1"]), float(im["bottom"])),
+                src_width=int(src[0]) if src[0] is not None else None,
+                src_height=int(src[1]) if src[1] is not None else None,
+                stream_sha256=hashlib.sha256(raw).hexdigest() if raw else None,
+                name=im.get("name"),
+            ))
+        return out
 
     def text(self, page: int) -> str:
         return self._page(page).extract_text() or ""

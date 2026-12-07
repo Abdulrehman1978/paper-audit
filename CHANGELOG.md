@@ -13,6 +13,9 @@
 - mypy in CI and pre-commit; release workflow with PyPI trusted publishing.
 - `extract.pdf`: PDF loading (pdfplumber), word boxes in top-left point coordinates with 1-based
   pages, deterministic page rendering (pypdfium2, `p0001@144dpi.png`), text-layer quality checks.
+- `extract.layout`: two-column detection with gap-aware gutter search, column-by-column reading
+  order split at full-width lines, running header/footer/watermark removal, duplicate text layer
+  detection and character-level de-duplication, repeated image streams (logos).
 - Design document (`docs/design.md`).
 - Repository scaffold: package layout, configuration files, CLI skeleton, CI.
 - Data models for findings, detector runs, anchors and expansion edges.
