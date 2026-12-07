@@ -193,7 +193,7 @@ def run(root: str | Path | None = None) -> BenchResult:
     for pdf, gold in load_gold(root):
         with PdfDocument(pdf) as doc:
             layout = analyze_document(doc)
-            tables = extract_tables(layout, locate(doc, layout))
+            tables = extract_tables(layout, locate(doc, layout), doc)
         by_id: dict[str, Any] = {}
         for t in tables:
             if t.id not in by_id or (by_id[t.id].status != "ok" and t.status == "ok"):

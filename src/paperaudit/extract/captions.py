@@ -64,6 +64,7 @@ class Located:
     panels: list[tuple[str, BBox]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     continued: bool = False          # "Table 4 (continued)"
+    extra_font: str | None = None    # font of the label word
 
     @property
     def id(self) -> str:
@@ -171,18 +172,31 @@ def body_font_size(layout: DocumentLayout) -> float:
 
 
 def _caption_block(lines: list[Line], start: int, body_size: float) -> list[Line]:
-    """The caption's first line plus continuation lines (same column, small gaps, same size)."""
+    """The caption's first line plus continuation lines directly below it.
+
+    Continuations are found by geometry, not reading order: on two-column pages a caption line
+    that spans both columns is read after the other column, not right after the label line.
+    """
     first = lines[start]
     block = [first]
-    pitch = max(first.bbox[3] - first.bbox[1], 8.0) * 1.8
-    for ln in lines[start + 1:start + MAX_CAPTION_LINES]:
-        if ln.column != first.column or caption_label(ln, body_size):
+    height = max(first.bbox[3] - first.bbox[1], 6.0)
+    max_gap = 0.8 * height
+    size0 = first.words[0].size or 0.0
+    candidates = sorted((ln for k, ln in enumerate(lines) if k != start
+                         and ln.column in (first.column, None)
+                         and ln.bbox[0] < first.bbox[2] + 200 and ln.bbox[2] > first.bbox[0]),
+                        key=lambda ln: ln.bbox[1])
+    for ln in candidates:
+        if len(block) >= MAX_CAPTION_LINES:
             break
-        if ln.bbox[1] - block[-1].bbox[3] > pitch - (first.bbox[3] - first.bbox[1]):
+        gap = ln.bbox[1] - block[-1].bbox[3]
+        if gap < -1:
+            continue                      # above or overlapping the current block
+        if gap > max_gap:
             break
-        if abs((ln.words[0].size or 0) - (first.words[0].size or 0)) > 0.6:
+        if caption_label(ln, body_size) or _looks_tabular(ln):
             break
-        if _looks_tabular(ln):
+        if abs((ln.words[0].size or 0.0) - size0) > 0.6:
             break
         block.append(ln)
     return block
@@ -202,8 +216,14 @@ def _region(page: PageLayout, graphics: list[Graphic], kind: str, column: int | 
             body_size: float) -> tuple[BBox | None, str]:
     x_lo, x_hi = _column_range(page, column)
     width = x_hi - x_lo
+    def overlaps_column(ln: Line) -> bool:
+        # full-width lines (tables spanning both columns) count if they overlap this column
+        if ln.column is None and kind == "table":
+            return ln.bbox[0] < x_hi and ln.bbox[2] > x_lo
+        return _in_range(ln.bbox, x_lo, x_hi)
+
     others = [ln for ln in page.lines if id(ln) not in caption_lines and _same_column(ln, column)
-              and _in_range(ln.bbox, x_lo, x_hi)]
+              and overlaps_column(ln)]
 
     def span(direction: str) -> tuple[float, float]:
         if direction == "up":
@@ -219,9 +239,9 @@ def _region(page: PageLayout, graphics: list[Graphic], kind: str, column: int | 
     def collect(lo: float, hi: float) -> tuple[list[BBox], list[BBox], list[BBox]]:
         g = [x.bbox for x in graphics if lo - 1 <= x.bbox[1] and x.bbox[3] <= hi + 1
              and _in_range(x.bbox, x_lo, x_hi)]
-        rules = [x.bbox for x in graphics if x.kind in ("line", "rect")
+        rules = [x.bbox for x in graphics if x.kind != "image"
                  and lo - 1 <= x.bbox[1] and x.bbox[3] <= hi + 1
-                 and (x.bbox[2] - x.bbox[0]) > 0.3 * width and (x.bbox[3] - x.bbox[1]) < 2.0]
+                 and (x.bbox[2] - x.bbox[0]) > 0.15 * width and (x.bbox[3] - x.bbox[1]) < 2.0]
         t = [ln.bbox for ln in others if lo - 1 <= ln.bbox[1] and ln.bbox[3] <= hi + 1
              and not is_prose(ln, width, body_size)]
         return g, rules, t
@@ -233,8 +253,32 @@ def _region(page: PageLayout, graphics: list[Graphic], kind: str, column: int | 
         if kind in ("figure", "scheme") and g:
             return _union(g + t), "graphics"
         if kind == "table" and t:
-            return _union(t + rules), "rules" if rules else "text"
+            region = _union(t + rules)
+            if region is not None:
+                region = _extend_across_gutter(page, region, column, body_size)
+            return region, "rules" if rules else "text"
     return None, "none"
+
+
+def _extend_across_gutter(page: PageLayout, region: BBox, column: int | None,
+                          body_size: float) -> BBox:
+    """A table anchored in one column whose rows continue at the same heights in the other
+    column is a full-width table whose cells happen to leave the gutter empty."""
+    if page.gutter is None or column is None:
+        return region
+    x0, top, x1, bottom = region
+    mine = [ln for ln in page.lines if ln.column == column and top - 1 <= ln.bbox[1]
+            and ln.bbox[3] <= bottom + 1]
+    other = [ln for ln in page.lines if ln.column == 1 - column and top - 2 <= ln.bbox[1]
+             and ln.bbox[3] <= bottom + 2]
+    if not mine or not other:
+        return region
+    partners = [o for o in other if any(abs(o.bbox[1] - m.bbox[1]) <= 1.5 for m in mine)]
+    col_width = abs(page.gutter[0] - x0) if column == 0 else abs(x1 - page.gutter[1])
+    prose = [o for o in partners if is_prose(o, col_width, body_size)]
+    if len(partners) >= 0.6 * len(mine) and len(prose) <= 0.2 * len(partners):
+        return _union([region, *[o.bbox for o in partners]]) or region
+    return region
 
 
 def _panels(page: PageLayout, region: BBox) -> list[tuple[str, BBox]]:
@@ -274,6 +318,8 @@ def _equations(page: PageLayout) -> list[Located]:
 
 def locate(doc: PdfDocument, layout: DocumentLayout) -> list[Located]:
     body_size = body_font_size(layout)
+    fonts = Counter(w.font for p in layout.pages for ln in p.lines for w in ln.words if w.font)
+    body_fonts = {f for f, _ in fonts.most_common(2)}
     found: list[Located] = []
     for page in layout.pages:
         graphics = doc.graphics(page.page)
@@ -287,7 +333,7 @@ def locate(doc: PdfDocument, layout: DocumentLayout) -> list[Located]:
             box = _union([b.bbox for b in block]) or ln.bbox
             region, basis = _region(page, graphics, kind, ln.column, box[1], box[3],
                                     {id(b) for b in block}, body_size)
-            item = Located(kind=kind, label=label, page=page.page,
+            item = Located(kind=kind, label=label, page=page.page, extra_font=ln.words[0].font,
                            caption=" ".join(b.text for b in block), caption_bbox=box,
                            column=ln.column, supplementary=label.startswith("S"),
                            region=region, region_basis=basis, confidence=confidence,
@@ -299,11 +345,45 @@ def locate(doc: PdfDocument, layout: DocumentLayout) -> list[Located]:
             found.append(item)
         found += _equations(page)
 
-    counts = Counter((x.kind, x.label) for x in found if x.kind != "equation" and not x.continued)
+    return _resolve_duplicates(found, body_fonts)
+
+
+def _caption_score(x: Located, body_fonts: set[str]) -> int:
+    score = 0
+    if x.confidence == "high":
+        score += 1
+    if x.region is not None:
+        score += 2 if x.region_basis in ("graphics", "rules") else 1
+    font = x.extra_font
+    if font and "bold" in font.lower():
+        score += 2
+    if font and font not in body_fonts:
+        score += 1
+    return score
+
+
+def _resolve_duplicates(found: list[Located], body_fonts: set[str]) -> list[Located]:
+    """Keep one caption per label. A sentence starting "Table 1. The ..." in running text looks
+    like a caption; the candidate that is set like a caption (bold or caption font, with an
+    object region) wins, the others are dropped with a note on the winner."""
+    groups: dict[tuple[str, str], list[Located]] = {}
     for x in found:
-        if x.kind != "equation" and not x.continued and counts[(x.kind, x.label)] > 1:
-            x.notes.append(f"{x.id} has {counts[(x.kind, x.label)]} caption candidates")
-    return found
+        if x.kind != "equation" and not x.continued:
+            groups.setdefault((x.kind, x.label), []).append(x)
+    drop: set[int] = set()
+    for items in groups.values():
+        if len(items) < 2:
+            continue
+        ranked = sorted(items, key=lambda x: -_caption_score(x, body_fonts))
+        best = ranked[0]
+        if _caption_score(best, body_fonts) == _caption_score(ranked[1], body_fonts):
+            for x in items:
+                x.notes.append(f"{x.id} has {len(items)} equally plausible caption candidates")
+            continue
+        for x in ranked[1:]:
+            drop.add(id(x))
+            best.notes.append(f"another '{x.id}' line on page {x.page} treated as running text")
+    return [x for x in found if id(x) not in drop]
 
 
 def mentions(layout: DocumentLayout) -> list[Mention]:
