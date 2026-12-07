@@ -350,9 +350,9 @@ tasks:
     milestone: M-a
     size: M
     labels: [extract, eval]
-    status: todo
+    status: partial
     deps: [EXT-03]
-    desc: "选 20–30 篇开放获取论文（不同出版社、单双栏、矢量/位图），人工标注表格单元格与若干曲线点；脚本输出准确率。"
+    desc: "选 20–30 篇论文（不同出版社、单双栏、矢量/位图），标注表格单元格与若干曲线点；脚本输出准确率。已完成：评测工具与指标（含 confident_wrong）、首批 10 篇 17 张表的标注（仓库外）。待完成：人工抽查标注、扩充到 20–30 篇、曲线点标注。"
     accept:
       - "make extract-bench 输出单元格、数字、曲线点三项准确率"
 
