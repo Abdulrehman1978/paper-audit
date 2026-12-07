@@ -30,6 +30,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 from .pdf import BBox, Char, ImageObject, PdfDocument, Word
 
@@ -133,7 +134,7 @@ def blocks(line: Line, x: float) -> bool:
     for w in ws:
         if w.bbox[0] <= x <= w.bbox[2]:
             return True
-    for a, b in zip(ws, ws[1:], strict=False):
+    for a, b in pairwise(ws):
         if a.bbox[2] < x < b.bbox[0]:
             return (b.bbox[0] - a.bbox[2]) < MIN_GUTTER_WIDTH
     return False
