@@ -15,6 +15,10 @@
   "Fig. 4 shows" are mentions), caption text with continuation lines, figure/table region
   estimation with recorded basis, panel letters, equation numbers, supplementary and Roman labels,
   in-text mention index. `PdfDocument.graphics()` exposes lines, rects, curves and images.
+- `extract.tables`: table reconstruction inside located regions — columns from the projection of
+  data rows, phrase-based spanning headers (`Dataset 1 / PSNR`), raw/parsed/precision/bbox per
+  cell, empty and text cells, `extraction_uncertain` for multi-value cells and straddling words,
+  split sign glyphs joined with a note, footnotes, continued tables across pages.
 - `acquire.http`: stdlib HTTP client with on-disk cache doubling as record/replay store
   (online/offline/refresh), secrets stripped from cache keys and files, retries with Retry-After.
 - `acquire.metadata`: Crossref and OpenAlex clients, DOI/ORCID normalisation, defensive parsing,
