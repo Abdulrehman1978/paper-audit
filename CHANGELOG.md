@@ -19,6 +19,10 @@
   data rows, phrase-based spanning headers (`Dataset 1 / PSNR`), raw/parsed/precision/bbox per
   cell, empty and text cells, `extraction_uncertain` for multi-value cells and straddling words,
   split sign glyphs joined with a note, footnotes, continued tables across pages.
+- `extract.images`: image objects via pypdfium2 with decoded-pixel sha256, 64-bit DCT perceptual
+  hashes in eight orientations, roles (logo = same pixels at the same position on most pages;
+  decorative; content), weak photo/chart hint with raw features, figure association, and
+  candidate duplicate pairs (exact, rescaled, mirrored/rotated).
 - `acquire.http`: stdlib HTTP client with on-disk cache doubling as record/replay store
   (online/offline/refresh), secrets stripped from cache keys and files, retries with Retry-After.
 - `acquire.metadata`: Crossref and OpenAlex clients, DOI/ORCID normalisation, defensive parsing,

@@ -20,7 +20,8 @@ def make_text_pdf(path: Path, pages: list[list[tuple[float, float, str]]],
                     font_size=font_size)
 
 
-def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: float = 10) -> Path:
+def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: float = 10,
+             pil_images: dict[str, Any] | None = None) -> Path:
     """Generic builder. Operations per page:
 
     ("text", x, y_top, text)              draw a string (baseline at y_top)
@@ -29,6 +30,7 @@ def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: 
     ("textb", x, y_top, text)             draw a string in bold
     ("rect", x, y_top, w, h)              stroke a rectangle
     ("line", x0, y0_top, x1, y1_top)      draw a line
+    ("pil", x, y_top, w, h, key)          draw pil_images[key]
     """
     from PIL import Image
     from reportlab.lib.utils import ImageReader
@@ -55,6 +57,10 @@ def make_pdf(path: Path, pages: Sequence[Sequence[tuple[Any, ...]]], font_size: 
             elif kind == "line":
                 _, x0, y0, x1, y1 = op
                 c.line(x0, A4[1] - y0, x1, A4[1] - y1)
+            elif kind == "pil":
+                _, x, y, w, h, key = op
+                assert pil_images is not None
+                c.drawImage(ImageReader(pil_images[key]), x, A4[1] - y - h, w, h)
             elif kind == "image":
                 _, x, y, w, h, rgb = op
                 if rgb not in images:
