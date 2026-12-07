@@ -77,6 +77,34 @@ def schema(name: str) -> None:
     click.echo(json.dumps(Finding.model_json_schema(), indent=2))
 
 
+@main.group()
+def bench() -> None:
+    """Benchmarks against gold sets kept outside the repository."""
+
+
+@bench.command("extract")
+@click.argument("gold_dir", required=False, type=click.Path(exists=True, file_okay=False))
+@click.option("--json", "as_json", is_flag=True, help="Full per-table results as JSON")
+def bench_extract(gold_dir: str | None, as_json: bool) -> None:
+    """Score table extraction against GOLD_DIR (or $PAPERAUDIT_GOLD)."""
+    from .eval.extract_bench import run as run_bench
+
+    result = run_bench(gold_dir)
+    if as_json:
+        click.echo(result.to_json())
+        return
+    for k, v in result.summary().items():
+        click.echo(f"{k:20s} {v}")
+    for t in result.tables:
+        flag = "!" if t.confident_wrong else " "
+        click.echo(f"{flag} {t.paper:>6s} {t.table:10s} {t.status:12s} "
+                   f"shape gold {t.gold_shape} got {t.got_shape}  "
+                   f"num {t.numeric_correct}/{t.numeric_total} unc {t.numeric_uncertain} "
+                   f"wrong {t.confident_wrong}  text {t.text_exact}/{t.text_total}")
+        for ex in t.wrong_examples:
+            click.echo(f"      {ex}")
+
+
 @main.command("run")
 @click.argument("case_dir", type=click.Path(exists=True))
 def run(case_dir: str) -> None:

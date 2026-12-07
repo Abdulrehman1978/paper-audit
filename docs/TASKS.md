@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 14 · 🟡 部分完成 6 · ⬜ 未开始 83
+共 103 项：✅ 已完成 14 · 🟡 部分完成 7 · ⬜ 未开始 82
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -162,7 +162,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | ⬜ | [EXT-07](#ext-07) | 矢量曲线提取 | L | EXT-01, EXT-06 | extract |
 | ✅ | [EXT-08](#ext-08) | 图片对象枚举、哈希与角色分类 | M | EXT-01 | extract |
 | ⬜ | [EXT-09](#ext-09) | 按需第二路径验证 API | S | EXT-04 | extract |
-| ⬜ | [EXT-10](#ext-10) | 抽取金标准集与准确率报告 | M | EXT-03 | extract, eval |
+| 🟡 | [EXT-10](#ext-10) | 抽取金标准集与准确率报告 | M | EXT-03 | extract, eval |
 | 🟡 | [LED-01](#led-01) | 账本读写层 | M | — | ledger |
 | ⬜ | [LED-02](#led-02) | 抽取结果入账 | S | LED-01, EXT-03, EXT-07, EXT-08 | ledger, extract |
 | ⬜ | [LED-03](#led-03) | 账本导出（CSV/JSON） | S | LED-01 | ledger, good-first-issue |
@@ -369,9 +369,9 @@ pdfplumber 的 curves/lines/rects 读矢量路径；坐标轴与刻度文字定�
 
 ### EXT-10
 
-**抽取金标准集与准确率报告** （⬜ todo · 规模 M）
+**抽取金标准集与准确率报告** （🟡 partial · 规模 M）
 
-选 20–30 篇开放获取论文（不同出版社、单双栏、矢量/位图），人工标注表格单元格与若干曲线点；脚本输出准确率。
+选 20–30 篇论文（不同出版社、单双栏、矢量/位图），标注表格单元格与若干曲线点；脚本输出准确率。已完成：评测工具与指标（含 confident_wrong）、首批 10 篇 17 张表的标注（仓库外）。待完成：人工抽查标注、扩充到 20–30 篇、曲线点标注。
 
 验收标准：
 
