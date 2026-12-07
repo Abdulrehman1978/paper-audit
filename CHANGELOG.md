@@ -11,6 +11,10 @@
   SECURITY.md, CODE_OF_CONDUCT.md, AGENTS.md / CLAUDE.md for coding agents.
 - Private regression harness (`PAPERAUDIT_PRIVATE_FIXTURES`, `docs/private_fixtures.md`).
 - mypy in CI and pre-commit; release workflow with PyPI trusted publishing.
+- `extract.captions`: caption detection (punctuation, bold or upper-case labels; sentences such as
+  "Fig. 4 shows" are mentions), caption text with continuation lines, figure/table region
+  estimation with recorded basis, panel letters, equation numbers, supplementary and Roman labels,
+  in-text mention index. `PdfDocument.graphics()` exposes lines, rects, curves and images.
 - `acquire.http`: stdlib HTTP client with on-disk cache doubling as record/replay store
   (online/offline/refresh), secrets stripped from cache keys and files, retries with Retry-After.
 - `acquire.metadata`: Crossref and OpenAlex clients, DOI/ORCID normalisation, defensive parsing,
