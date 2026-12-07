@@ -39,6 +39,7 @@ _MENTION = re.compile(
     r"(?P<word>Figs?\.|Figures?|Tables?|Tab\.|Eqs?\.|Equations?|图|表)\s*"
     r"\(?(?P<num>S?\d+[A-Za-z]?)\)?(?:\s*\((?P<panel>[a-h])\))?"
 )
+_CONTINUED = re.compile(r"^\s*[.:]?\s*\(?\s*(?:continued|cont\.?|contd\.?)\s*\)?", re.IGNORECASE)
 _PANEL = re.compile(r"^\(?([a-hA-H])\)$|^\(([a-hA-H])\)?$")
 _EQNUM = re.compile(r"^\((\d{1,3}[a-z]?)\)$")
 _ROMAN = re.compile(r"^[IVXLC]+$")
@@ -62,6 +63,7 @@ class Located:
     confidence: str = "high"         # high | medium
     panels: list[tuple[str, BBox]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    continued: bool = False          # "Table 4 (continued)"
 
     @property
     def id(self) -> str:
@@ -97,7 +99,7 @@ def caption_label(line: Line, body_size: float) -> tuple[str, str, str] | None:
     bold = bool(first.font and "bold" in first.font.lower())
     upper = m.group("word").isupper() and len(m.group("word")) > 1
     smaller = first.size is not None and first.size < body_size - 0.4
-    if after in {".", ":", "|", "—", "–", "-"} or bold or upper:
+    if after in {".", ":", "|", "—", "–", "-"} or bold or upper or is_continued(line):
         confidence = "high"
     elif smaller and not _starts_sentence(line, m.end()):
         confidence = "medium"
@@ -107,6 +109,13 @@ def caption_label(line: Line, body_size: float) -> tuple[str, str, str] | None:
     if _ROMAN.match(num) and not upper and after not in {".", ":", "|"}:
         return None
     return _kind(m.group("word")), num, confidence
+
+
+def is_continued(line: Line) -> bool:
+    m = _LABEL.match(line.text.strip())
+    if m is None:
+        return False
+    return bool(_CONTINUED.match(line.text.strip()[m.end("num"):]))
 
 
 def _starts_sentence(line: Line, pos: int) -> bool:
@@ -281,7 +290,8 @@ def locate(doc: PdfDocument, layout: DocumentLayout) -> list[Located]:
             item = Located(kind=kind, label=label, page=page.page,
                            caption=" ".join(b.text for b in block), caption_bbox=box,
                            column=ln.column, supplementary=label.startswith("S"),
-                           region=region, region_basis=basis, confidence=confidence)
+                           region=region, region_basis=basis, confidence=confidence,
+                           continued=is_continued(ln))
             if region is None:
                 item.notes.append("object region not found near the caption")
             elif kind in ("figure", "scheme"):
@@ -289,9 +299,9 @@ def locate(doc: PdfDocument, layout: DocumentLayout) -> list[Located]:
             found.append(item)
         found += _equations(page)
 
-    counts = Counter((x.kind, x.label) for x in found if x.kind != "equation")
+    counts = Counter((x.kind, x.label) for x in found if x.kind != "equation" and not x.continued)
     for x in found:
-        if x.kind != "equation" and counts[(x.kind, x.label)] > 1:
+        if x.kind != "equation" and not x.continued and counts[(x.kind, x.label)] > 1:
             x.notes.append(f"{x.id} has {counts[(x.kind, x.label)]} caption candidates")
     return found
 

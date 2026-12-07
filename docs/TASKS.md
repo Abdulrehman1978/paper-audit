@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen_tasks_md.py` 从 `docs/tasks.yaml` 生成，请勿手改。
 > 修改任务请编辑 `docs/tasks.yaml`，然后重新生成。
 
-共 103 项：✅ 已完成 13 · 🟡 部分完成 5 · ⬜ 未开始 85
+共 103 项：✅ 已完成 13 · 🟡 部分完成 6 · ⬜ 未开始 84
 
 规模：S ≤ 1 天 · M 2–4 天 · L ≥ 1 周
 
@@ -155,7 +155,7 @@ pre-commit（ruff、mypy、TASKS.md 同步检查）；CI 中运行 ruff 与 mypy
 | ✅ | [ACQ-08](#acq-08) | 网络请求的离线录制回放 | S | — | acquire, infra |
 | ✅ | [EXT-01](#ext-01) | PDF 加载与页面渲染 | S | — | extract |
 | ✅ | [EXT-02](#ext-02) | 版面分析：分栏、串行、重复文本层 | M | EXT-01 | extract |
-| ⬜ | [EXT-03](#ext-03) | 表格检测与行列恢复 | L | EXT-01, EXT-02 | extract |
+| 🟡 | [EXT-03](#ext-03) | 表格检测与行列恢复 | L | EXT-01, EXT-02 | extract |
 | ⬜ | [EXT-04](#ext-04) | 表格第二路径：Docling 适配与 vision 校对接口 | M | EXT-03 | extract, llm |
 | 🟡 | [EXT-05](#ext-05) | numparse 扩展 | M | EXT-01 | extract |
 | ✅ | [EXT-06](#ext-06) | 图表编号与图注定位 | S | EXT-02 | extract |
@@ -283,9 +283,9 @@ pdfplumber（pdfminer.six）词级文本 + bbox；pypdfium2 页面渲染，使�
 
 ### EXT-03
 
-**表格检测与行列恢复** （⬜ todo · 规模 L）
+**表格检测与行列恢复** （🟡 partial · 规模 L）
 
-基于词 bbox 聚类恢复行列与多级表头；续页状态机；行列数断言；单元格保存 raw、parsed、bbox。
+基于词 bbox 聚类恢复行列与多级表头；续页状态机；行列数断言；单元格保存 raw、parsed、bbox。已完成：算法与合成测试（多级表头、续表、空单元格、多值单元格、分离负号）。待完成：在 EXT-10 金标准集上测准确率并按结果调参。
 
 验收标准：
 
