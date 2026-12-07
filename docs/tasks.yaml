@@ -259,7 +259,7 @@ tasks:
     milestone: M-a
     size: M
     labels: [extract]
-    status: todo
+    status: done
     deps: [EXT-01]
     desc: "检测双栏、按栏重排阅读顺序；检测审稿版残留的重复文本层与重复图片对象；检测控制字符。"
     accept:
