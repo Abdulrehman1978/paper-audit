@@ -71,7 +71,7 @@ def test_rule_delimited_parameter_table(tmp_path):
     t = tables(tmp_path, [page])[0]["Table 2"]
     assert t.status == "ok"
     assert [r.key for r in t.rows] == ["Dimensionality", "Thickness", "Material"]
-    assert t.cell("Thickness", "Value").value == D("220")
+    assert t.cell("Thickness", "Value").value == D(220)
 
 
 # ── group labels printed once per group ──
