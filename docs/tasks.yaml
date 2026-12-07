@@ -328,7 +328,7 @@ tasks:
     milestone: M-a
     size: M
     labels: [extract]
-    status: todo
+    status: done
     deps: [EXT-01]
     desc: "解码像素 sha256、pHash；按跨页频率与位置过滤页眉/logo；启发式角色分类（实验图/示意图/图表/logo/比例尺）。"
     accept:
