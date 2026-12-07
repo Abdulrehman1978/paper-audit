@@ -83,7 +83,7 @@ def test_table_caption_region_below(tmp_path):
     found, _ = run(tmp_path, [TABLE_PAGE])
     tab = by_id(found)["Table 2"]
     assert tab.kind == "table" and tab.region_basis == "rules"
-    x0, top, x1, bottom = tab.region
+    _x0, top, x1, bottom = tab.region
     assert top < 112 and 176 <= bottom < 210 and x1 >= 330
 
 
